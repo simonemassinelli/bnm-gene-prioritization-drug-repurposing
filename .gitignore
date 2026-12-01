@@ -1,0 +1,65 @@
+# ==============================================================================
+# Raw downloaded databases & large re-creatable data (exclude from Git & archive)
+# ==============================================================================
+data/raw/
+**/raw/
+*.zip
+*.tar.gz
+*.gz
+*.7z
+*.rar
+
+# BioGRID, Reactome, GeDiPNet, HGNC, and DGIdb raw downloads
+*BIOGRID*
+*Reactome*
+*gedipnet*
+*GeDiPNet*
+*hgnc*
+*interactions.tsv
+*.tab3
+*.tab3.txt
+*.mitab
+
+# Cached intermediate networks & large serialized objects
+*.pkl
+*.pickle
+*.rds
+*.rda
+*.RData
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# ==============================================================================
+# Python
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# ==============================================================================
+# R / RStudio & knitr / Quarto
+# ==============================================================================
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj.user
+.Ruserdata
+*_cache/
+*_files/
+
+# ==============================================================================
+# IDEs, Environment & OS
+# ==============================================================================
+.vscode/
+.idea/
+.env
+.DS_Store
+Thumbs.db
