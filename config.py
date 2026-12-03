@@ -16,8 +16,8 @@ import pandas as pd
 # ---- Project -----------------------------------------------------------------
 
 PROJECT_SPECIFIER = "BNM_26_27"
-GROUP_ID = "00"  # Set two-digit group number
-RANDOM_SEED = 1019
+GROUP_ID = "03"
+RANDOM_SEED = 999
 
 
 def set_global_seed(seed: int = RANDOM_SEED) -> None:
