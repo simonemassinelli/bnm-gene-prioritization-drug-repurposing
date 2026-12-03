@@ -10,15 +10,37 @@ The full requirements are in the [project brief](docs/BNM_project_ay_26_27.md).
 
 ```text
 .
+├── environment.yml     # Conda environment "bnm"
+├── config.py           # Group info, folder and file paths, parameters
+├── 1_1_clean.py            # Step 1.1: interactome LCCs
+├── 1_2_gda.py              # Step 1.2: disease genes checked against HGNC
+├── 1_3_lcc_analysis.ipynb  # Step 1.3: LCC analysis, disease modules, Tables 1 and 2
 ├── data/
-│   └── malattie_geni.csv         # Diseases and number of associated genes
-├── docs/
-│   ├── BNM_project_ay_26_27.md   # Project brief and report template
-│   └── Scentific_writing.pdf     # Seminar slides on scientific writing
-└── README.md
+│   ├── malattie_geni.csv   # The 20 diseases and their gene counts
+│   ├── raw/                # Downloaded files, ignored by Git (see "Data setup")
+│   └── clean/              # Written by 1_1_clean.py and 1_2_gda.py
+├── results/            # Tables; figures in results/figures/
+└── docs/               # Project brief and report notes
 ```
 
-The analysis code and results have not been added yet.
+## Setup and run
+
+Create the conda environment once (Miniforge):
+
+```bash
+mamba env create -f environment.yml
+```
+
+Then, after placing the data as described in "Data setup", run the steps from the project root in this order:
+
+```bash
+conda activate bnm
+python 1_1_clean.py
+python 1_2_gda.py
+jupyter nbconvert --to notebook --execute --inplace 1_3_lcc_analysis.ipynb
+```
+
+`1_3_lcc_analysis.ipynb` can also be opened in Jupyter or VS Code with the `bnm` kernel.
 
 `malattie_geni.csv` has two columns: `Malattia` (disease name) and `Numero Geni` (number of associated genes).
 
@@ -36,7 +58,21 @@ Table 1 lists the main external data sources. The workflow below also uses Enric
 | [HGNC](https://www.genenames.org/tools/multi-symbol-checker/) | Gene symbol checks |
 | [DGIdb](https://dgidb.org) | Drug-gene interactions (latest `interactions.tsv`) |
 
-Save downloaded files in `data/raw/`. Git ignores this folder, and downloaded data must also be left out of the submission archive.
+## Data setup
+
+Downloaded files go in `data/raw/`. Git ignores this folder, and downloaded data must also be left out of the submission archive. Each team member downloads the files and places them as shown below.
+
+```text
+data/raw/
+├── biogrid/    BIOGRID-ORGANISM-LATEST.tab3.zip
+│               BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt
+├── reactome/   FIsInGene_09092026_with_annotations.txt.zip
+│               FIsInGene_09092026_with_annotations.txt
+├── gedipnet/   filtered_diseases.tsv
+└── hgnc/       hgnc_complete_set.txt
+```
+
+Scripts read these locations from `config.py` (`DISEASES_CSV`, `BIOGRID_HUMAN_FILE`, `REACTOME_FI_FILE`, `GEDIPNET_FILE`, `HGNC_FILE` and the matching `_ZIP` paths). If BioGRID or Reactome publish a newer release, update `BIOGRID_RELEASE` or `REACTOME_FI_VERSION` in `config.py`.
 
 ## Workflow
 
@@ -61,11 +97,9 @@ Save downloaded files in `data/raw/`. Git ignores this folder, and downloaded da
 
 ## Deliverables
 
-Submit both files by **18 January 2027, 23:59**, replacing `<nn>` with the two-digit group number:
+Group 03 plans to deliver on **21 December 2026**. The deadline is **18 January 2027, 23:59**. Submit both files (names and dates are also in `config.py`):
 
-- `BNM_proj_group_<nn>.pdf`: a report of up to 6 pages, in Arial 9–11 pt, following the template in the brief.
-- `BNM_proj_group_<nn>.zip` (or `.rar` / `.7z`): code, full results and any relevant intermediate material, organised into subfolders by type.
-
-Follow the [scientific writing slides](docs/Scentific_writing.pdf) for the report's style, figures and tables. Where they differ from the brief, follow the brief.
+- `BNM_proj_group_03.pdf`: a report of up to 6 pages, in Arial 9–11 pt, following the template in the brief.
+- `BNM_proj_group_03.zip` (or `.rar` / `.7z`): code, full results and any relevant intermediate material, organised into subfolders by type.
 
 The report must state the programming language and functions used, and acknowledge all sources, including third-party code. See the brief for the email submission instructions.

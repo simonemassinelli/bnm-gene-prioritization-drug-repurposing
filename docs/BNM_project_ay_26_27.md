@@ -1,16 +1,16 @@
 
 
 | Master Degree: Data Sciencea.y. 2026/2027 | 25 November 2026 |
-| :---- | ----: |
-| BIOINFORMATICS AND NETWORK MEDICINE |  |
+| :----------------------------------------- | ---------------: |
+| BIOINFORMATICS AND NETWORK MEDICINE        |                  |
 
 Network-based disease gene prioritization and drug repurposing: a comparative multi-disease study
 
-A. Student, B. Student, C. Student
+Simone Massinelli, Andrea Saccol (2268256), Elisa ...
 
-GROUP \<nn\>
+GROUP \<GROUP_ID>
 
-Delivered: day Month year 
+Delivered: 21 dicembre 2026
 
 **ABSTRACT** 
 
@@ -71,20 +71,20 @@ For all the interactomes, purge out redundant interactions and self loops and is
 
 *Table 1 Summary of GDAs and basic network data*
 
-|  |  | BioGRID Interactome LCC size (19456, 998603\) |  |  | Reactome Interactome LCC size (nodes, links)  |  |  |
-| :---- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Disease name  (col. 1\)  | Number of GDAs (2) | Number of GDAs present in the interactome (3) | LCC size of the disease module (4) | Percentage of GDAs in the disease LCC (5) | Number of GDAs present in the interactome (6) | LCC size of the disease module (7) | Percentage of GDAs in the disease LCC (8) |
-| DISEASE 1  | 300 | 267 | 180 | 67% (col.4/col.3) | … | … | … |
-| DISEASE 2 | … | … | ... | … | … | … | … |
-| …. |  |  |  |  |  |  |  |
+|                         |                    | BioGRID Interactome LCC size (19456, 998603\) |                                    |                                           | Reactome Interactome LCC size (nodes, links)  |                                    |                                           |
+| :---------------------- | :----------------: | :-------------------------------------------: | :--------------------------------: | :---------------------------------------: | :-------------------------------------------: | :--------------------------------: | :---------------------------------------: |
+| Disease name  (col. 1\) | Number of GDAs (2) | Number of GDAs present in the interactome (3) | LCC size of the disease module (4) | Percentage of GDAs in the disease LCC (5) | Number of GDAs present in the interactome (6) | LCC size of the disease module (7) | Percentage of GDAs in the disease LCC (8) |
+| DISEASE 1               |        300         |                      267                      |                180                 |             67% (col.4/col.3)             |                       …                       |                 …                  |                     …                     |
+| DISEASE 2               |         …          |                       …                       |                ...                 |                     …                     |                       …                       |                 …                  |                     …                     |
+| ….                      |                    |                                               |                                    |                                           |                                               |                                    |                                           |
 
 *Table 2 Main network metrics of the top 20 genes belonging to the disease with the highest fraction of disease genes in the LCC*
 
 | Ranking | Gene name | Degree | Betweenness | Eigenvector centrality | Closeness centrality | ratio Betw./Degree |
-| :---- | :---- | :---: | :---: | :---: | :---: | :---: |
-| 1 | EWSR1 | 91 | 0.138182 | 0.001465 | 0.296849 | 0.0015 |
-| 2 | BRCA1 | 81 | 0.104515 | 0.0395061 | 0.284398 | 0.0013 |
-| 3 | … | … | … | … | … | … |
+| :------ | :-------- | :----: | :---------: | :--------------------: | :------------------: | :----------------: |
+| 1       | EWSR1     |   91   |  0.138182   |        0.001465        |       0.296849       |       0.0015       |
+| 2       | BRCA1     |   81   |  0.104515   |       0.0395061        |       0.284398       |       0.0013       |
+| 3       | …         |   …    |      …      |           …            |          …           |         …          |
 
 2. **Comparative analysis of the disease genes identification algorithms**
 

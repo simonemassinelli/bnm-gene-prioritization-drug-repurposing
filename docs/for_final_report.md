@@ -1,0 +1,122 @@
+# Implementation steps
+
+Step numbers follow the [project brief](BNM_project_ay_26_27.md).
+
+## 1. Data and interactomes
+
+### 1.1 Interactomes
+
+1. **BioGRID**
+   - Input: `data/raw/biogrid/BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt`, release 5.0.264 (1,538,123 rows). Use only this file from the zip.
+   - Keep only rows where `Organism ID Interactor A` = 9606, `Organism ID Interactor B` = 9606 and `Experimental System Type` = `physical` (1,314,737 rows).
+   - Use `Official Symbol Interactor A` and `Official Symbol Interactor B` as the two genes.
+2. **Reactome**
+   - Input: `data/raw/reactome/FIsInGene_09092026_with_annotations.txt`, the most recent version (2026, 270,738 rows).
+   - Use the `Gene1` and `Gene2` columns.
+3. **Both interactomes**
+   - Drop self-loops (A–A) and duplicate pairs (A–B = B–A).
+   - Keep the largest connected component (LCC).
+   - Save the edge list and the LCC size (nodes, links) for Table 1.
+   - **Implemented in [`clean.py`](../clean.py)** (`python clean.py`). LCCs: BioGRID 20,906 nodes and 996,449 edges; Reactome 12,918 nodes and 270,315 edges. Edge lists are in `data/clean/BNM_26_27_<name>_lcc_edges.tsv`, and counts at each stage are in `results/BNM_26_27_interactome_stages.csv`. All paths are set in `config.py`.
+   - **Why both LCCs:** the brief compares the two networks at every later step: Table 1 has columns for each, cross-validation runs on both, and step 3 chooses the best interactome. BioGRID has physical binding data with wide coverage but more noise, while Reactome has functional pathway links with fewer genes. Each needs its own LCC, because diffusion and DIAMOnD need every gene to be reachable from the others.
+
+### 1.2 Disease genes (GDAs)
+
+1. **Get the genes**
+   - Diseases: the 20 in [`data/malattie_geni.csv`](../data/malattie_geni.csv).
+   - Source: GeDiPNet, through the API (key in `.env`) or the "All Matching (8805)" TSV export. The genes are in the 2nd column, "Associated genes".
+2. **Count the genes**
+   - Report the number of genes for each disease.
+   - Compare it with the `Numero Geni` column.
+3. **Check the gene symbols**
+   - Check every symbol against HGNC.
+   - Replace previous symbols and aliases with the approved symbol.
+   - Log every change and every symbol that is not found.
+4. **Implemented in [`gda.py`](../gda.py)** (`python gda.py`)
+   - Inputs: `data/raw/gedipnet/filtered_diseases.tsv` (8805 diseases) and `data/raw/hgnc/hgnc_complete_set.txt` (45,585 genes, 1 December 2026).
+   - Outputs: GDAs in `data/clean/BNM_26_27_gda.tsv`, counts per disease in `results/BNM_26_27_gda_counts.csv`, and HGNC changes in `results/BNM_26_27_hgnc_changes.csv`.
+5. **GeDiPNet compared with `malattie_geni.csv`**
+   - All 20 disease names match exactly, and all 20 gene counts equal `Numero Geni` (5,646 GDAs in total).
+6. **GeDiPNet compared with HGNC**
+   - 5,618 symbols are approved. 9 are renamed: 6 capitalisation fixes (e.g. `C16ORF95` → `C16orf95`), 1 previous symbol (`TRNI` → `MT-TI`) and 2 aliases (`FAM83C` → `SACK1C`, `C2ORF49` → `TSLIG2`).
+   - 19 are not in HGNC and are dropped, e.g. `LOC105376156`, a predicted locus, and `EFNA4-EFNA3`, a readthrough. No symbol is ambiguous.
+   - Result: 5,627 GDAs (2,154 unique genes). 10 diseases keep their full count, and 10 lose 1–3 genes (see the counts file).
+
+### 1.3 Disease modules
+
+1. **Disease LCC**
+   - For each disease and each interactome, find the disease genes present in the interactome LCC.
+   - Take the subgraph of those genes and its largest connected component (the disease LCC).
+2. **Network metrics**
+   - For each node in the disease LCC, compute degree, betweenness, eigenvector and closeness centrality, and betweenness/degree.
+3. **Table 1**
+   - For each disease and interactome: number of GDAs, GDAs present in the interactome, disease LCC size, and percentage in the LCC (LCC size / GDAs present).
+4. **Table 2 and scatterplot**
+   - Pick the disease with the highest percentage in the LCC, on either interactome.
+   - Make Table 2: its top 20 genes ranked by degree, with all the metrics above.
+   - Plot degree against betweenness.
+5. **Implemented in [`lcc_analysis.ipynb`](../lcc_analysis.ipynb)** (igraph, `bnm` conda environment). Tables are in `results/`, and figures in `results/figures/`.
+6. **Interactome LCCs**
+   - Mean degree: BioGRID 95.3, Reactome 41.9. Average clustering: BioGRID 0.15, Reactome 0.45. Largest eigenvalue λ1: BioGRID 431, Reactome 208 (`lcc_overview.csv`, `lcc_eigenvalues.pdf`).
+   - Power law (`power_law.csv`, `degree_distribution.pdf`): it fits only the tail.
+     - BioGRID: α = 3.08 for k ≥ 412 (864 nodes), but the power law is rejected (p = 0.01), and a lognormal fits as well as the power law.
+     - Reactome: α = 4.54 for k ≥ 231 (278 nodes), and the power law is not rejected (p = 0.91).
+     - Both networks are heavy-tailed, but neither is a clear scale-free network.
+7. **Disease modules** (`table1_gda_network.csv`, `disease_lcc_metrics.csv`)
+   - Cancer-type diseases form large modules: over 85% of genes are in the disease LCC in BioGRID.
+   - Essential tremor, Dyslexia and Cardioembolic stroke barely form a module: 23–31% in BioGRID and 6–10% in Reactome.
+   - BioGRID always gives a larger fraction than Reactome.
+8. **Table 2** (`table2_top20_metrics.csv`, `table2_degree_vs_betweenness.pdf`)
+   - Disease: Sarcoma in BioGRID (181 of 186 genes, 97.31%). Thyroid carcinoma is a close second (97.29%).
+   - The top genes are CTNNB1, TP53, MYC, ESR1 and SMARCA4.
+
+
+
+
+
+
+
+
+
+
+
+## 2. Algorithm comparison
+
+1. **Algorithms**
+   - DIAMOnD with default parameters.
+   - Diffusion with `t` = 1.0 and `t` = 10.0.
+   - Run each one for every disease on both interactomes.
+2. **5-fold cross-validation**
+   - Split the disease genes S0 into 5 parts. In each fold, 1 part is the probe set SP and the other 4 are the training seeds ST.
+   - For diffusion, remove the ST seed genes from the ranking, but keep the SP genes.
+3. **Metrics**
+   - Compute precision, recall and F1-score (mean ± SD over the 5 folds).
+   - Use the top `n/5` and top `n` genes, where `n` is the number of disease genes.
+   - Show all diseases in box plots or heatmaps, and put the full tables in an appendix.
+
+## 3. New disease genes
+
+1. **Best combination**
+   - Combined F1 = average of the mean F1 at `n/5` and at `n`. Here `n` is the number of disease genes mapped in the interactome.
+   - Pick the disease, algorithm and interactome with the highest combined F1.
+2. **Prediction**
+   - Run that combination with all of S0 as seeds.
+   - Keep the top 100 candidates. For diffusion, remove the seed genes from the ranking first.
+3. **Enrichment**
+   - Run Enrichr (GO-BP, GO-MF, GO-CC, Reactome, KEGG) on the original genes and on the 100 candidates.
+   - Compare the terms with adjusted p-value < 0.05 from the two lists.
+
+## 4. Drug repurposing
+
+1. **Drugs**
+   - Input: the top 20 candidates and the latest DGIdb `interactions.tsv`.
+   - Keep rows where `gene_name` is one of the 20 genes and `approved` = True.
+   - Rank the `drug_name` values by the number of these genes each drug targets.
+2. **Clinical trials**
+   - On ClinicalTrials.gov, search for each of the top 3 drugs ("other terms") with the selected disease ("condition or disease").
+   - Record the number of trials. Optionally, record the title and NCT ID of one trial.
+
+## 5. Optional
+
+- **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
+- **OPT2:** hypergraph analysis, when the brief gives the details.

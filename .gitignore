@@ -1,133 +1,16 @@
-<<<<<<< HEAD
-# ==============================================================================
-# Raw downloaded databases & large re-creatable data (exclude from Git & archive)
-# ==============================================================================
-data/raw/
-**/raw/
-*.zip
-*.tar.gz
-*.gz
-*.7z
-*.rar
-*.csv
+# Data and results are produced locally (see README, "Data setup")
+data/*
+!data/malattie_geni.csv
+results/*
 
-# BioGRID, Reactome, GeDiPNet, HGNC, and DGIdb raw downloads
-*BIOGRID*
-*Reactome*
-*gedipnet*
-*GeDiPNet*
-*hgnc*
-*interactions.tsv
-*.tab3
-*.tab3.txt
-*.mitab
-
-# Cached intermediate networks & large serialized objects
-*.pkl
-*.pickle
-*.rds
-*.rda
-*.RData
-*.npy
-*.npz
-*.h5
-*.hdf5
-
-# ==============================================================================
-# Python
-# ==============================================================================
+# Python, Jupyter and conda
 __pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.Python
-.venv/
-venv/
-env/
 .ipynb_checkpoints/
+.venv/
 
-# ==============================================================================
-# R / RStudio & knitr / Quarto
-# ==============================================================================
-.Rhistory
-.RData
-.Rproj.user/
-*.Rproj.user
-.Ruserdata
-*_cache/
-*_files/
-
-# ==============================================================================
-# IDEs, Environment & OS
-# ==============================================================================
+# Local settings and secrets
+.claude/
+.env
 .vscode/
 .idea/
-.env
 .DS_Store
-=======
-# ==============================================================================
-# Raw downloaded databases & large re-creatable data (exclude from Git & archive)
-# ==============================================================================
-data/raw/
-**/raw/
-*.zip
-*.tar.gz
-*.gz
-*.7z
-*.rar
-
-# BioGRID, Reactome, GeDiPNet, HGNC, and DGIdb raw downloads
-*BIOGRID*
-*Reactome*
-*gedipnet*
-*GeDiPNet*
-*hgnc*
-*interactions.tsv
-*.tab3
-*.tab3.txt
-*.mitab
-
-# Cached intermediate networks & large serialized objects
-*.pkl
-*.pickle
-*.rds
-*.rda
-*.RData
-*.npy
-*.npz
-*.h5
-*.hdf5
-
-# ==============================================================================
-# Python
-# ==============================================================================
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.Python
-.venv/
-venv/
-env/
-.ipynb_checkpoints/
-
-# ==============================================================================
-# R / RStudio & knitr / Quarto
-# ==============================================================================
-.Rhistory
-.RData
-.Rproj.user/
-*.Rproj.user
-.Ruserdata
-*_cache/
-*_files/
-
-# ==============================================================================
-# IDEs, Environment & OS
-# ==============================================================================
-.vscode/
-.idea/
-.env
-.DS_Store
->>>>>>> 234d542502526d7a1d73b15342862e623853e23b
-Thumbs.db
