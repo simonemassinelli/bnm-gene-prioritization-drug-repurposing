@@ -18,7 +18,7 @@ GROUP_ID = "03"
 AUTHORS = [
     {"name": "Simone Massinelli", "student_id": None},   # TODO: student ID
     {"name": "Andrea Saccol", "student_id": "2268256"},
-    {"name": "Elisa", "student_id": None},               # TODO: surname and student ID
+    {"name": "Elisa Terzini", "student_id": "1982602"},               
 ]
 DELIVERY_DATE = "2026-12-21"
 SUBMISSION_DEADLINE = "2027-01-18 23:59"
