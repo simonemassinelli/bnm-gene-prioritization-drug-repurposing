@@ -60,6 +60,8 @@ REACTOME_FI_FILE = REACTOME_DIR / f"FIsInGene_{REACTOME_FI_VERSION}_with_annotat
 GEDIPNET_FILE = RAW_DATA_DIR / "gedipnet" / "filtered_diseases.tsv"
 HGNC_FILE = RAW_DATA_DIR / "hgnc" / "hgnc_complete_set.txt"
 
+PUTATIVE_GENES_FILE = RESULTS_DIR / "3.1" / "3.1_top100_candidates.csv"
+
 
 def prefixed_path(base: Path, name: str) -> Path:
     """Return base/<PROJECT_SPECIFIER>_<name>."""
@@ -105,7 +107,6 @@ DIFFUSION_TIMES = [1.0, 10.0]
 TOP_K_CANDIDATES = 100
 TOP_K_DRUGS_GENES = 20
 TOP_K_CLINICAL_DRUGS = 3
-
 ENRICHMENT_PADJ_THRESH = 0.05
 
 

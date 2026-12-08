@@ -123,13 +123,24 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 
 ## 4. Drug repurposing
 
-1. **Drugs**
-   - Input: the top 20 candidates and the latest DGIdb `interactions.tsv`.
-   - Keep rows where `gene_name` is one of the 20 genes and `approved` = True.
-   - Rank the `drug_name` values by the number of these genes each drug targets.
-2. **Clinical trials**
-   - On ClinicalTrials.gov, search for each of the top 3 drugs ("other terms") with the selected disease ("condition or disease").
-   - Record the number of trials. Optionally, record the title and NCT ID of one trial.
+1. **Candidate gene selection and drug retrieval (`4.1`)**
+   - **Implemented in [`4_drug_repurposing.ipynb`](../4_drug_repurposing.ipynb).**
+   - Selected the top 20 putative genes from Step 3.1 (`results/4.1/4.1_top20_candidates.csv`): `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`, `JUN`, `TP53BP1`, `CDK4`, `KDM1A`, `SHC1`, `PRMT5`, `SIN3A`, `NCOR1`, `SMARCA2`, `EP300`.
+   - Queried the DGIdb GraphQL API (`https://dgidb.org/api/graphql`) for all drug–gene interactions involving these 20 genes and filtered to approved drugs (`approved = True`), saving unique interactions to `results/4.1/4.1_approved_interactions.csv`.
+2. **Drug ranking (unweighted count vs. rank-weighted score)**
+   - **Standard count ranking** (`results/4.1/4.1_approved_drugs_ranking.csv`): ranked approved drugs by the number of unique top-20 genes targeted. Top 3:
+     1. `DAUNORUBICIN LIPOSOMAL` — 3 targets (`HDAC1, HDAC2, RUNX1`)
+     2. `4-PHENYLBUTYRIC ACID` — 2 targets (`HDAC1, HDAC2`)
+     3. `ARSENIC TRIOXIDE` — 2 targets (`JUN, MAPK3`)
+   - **Rank-weighted heuristic ranking** (`results/4.1/4.1_approved_drugs_weighted_ranking.csv`): because 13 drugs tied at 2 targets, each gene at rank $r \in \{1,\dots,20\}$ was assigned linear weight $w_r = 21 - r$, and drugs were ranked by $\sum w_r$ across their targets. Top 3:
+     1. `DAUNORUBICIN LIPOSOMAL` — score 55 (`HDAC1` w=20, `RUNX1` w=18, `HDAC2` w=17)
+     2. `4-PHENYLBUTYRIC ACID` — score 37 (`HDAC1` w=20, `HDAC2` w=17)
+     3. `BELINOSTAT` — score 37 (`HDAC1` w=20, `HDAC2` w=17)
+3. **ClinicalTrials.gov validation (`4.2`)**
+   - Queried the ClinicalTrials.gov REST API v2 (`https://clinicaltrials.gov/api/v2/studies`) for the top 3 rank-weighted drugs using `query.cond = "Thyroid carcinoma"` and `query.term = <drug_name>` (`results/4.2/4.2_clinical_trials_weighted_top3.csv`):
+     - `DAUNORUBICIN LIPOSOMAL`: **7** trials (e.g., `NCT06713057`, *Efficacy of Organoid-Based Chemotherapy Drug...*).
+     - `4-PHENYLBUTYRIC ACID`: **0** trials under the exact query string (highlighting a potential repurposing candidate not yet tested under this exact term for thyroid carcinoma).
+     - `BELINOSTAT`: **2** trials (e.g., `NCT00413075`, *Study of Oral PXD101 in Patients With Advanced...*).
 
 ## 5. Optional
 
