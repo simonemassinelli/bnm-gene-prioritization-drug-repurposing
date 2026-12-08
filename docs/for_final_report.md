@@ -105,6 +105,21 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 3. **Enrichment**
    - Run Enrichr (GO-BP, GO-MF, GO-CC, Reactome, KEGG) on the original genes and on the 100 candidates.
    - Compare the terms with adjusted p-value < 0.05 from the two lists.
+4. **Implemented in [`3_disease_gene_identification.ipynb`](../3_disease_gene_identification.ipynb)** (using `DIAMOnD.py`, `networkx`, `pandas`, and `gseapy`). Outputs are in `results/3.1/` and `results/3.2/`.
+5. **3.1 Best combination & top 100 candidates** (`results/3.1/3.1_top100_candidates.csv`)
+   - Winning triplet by combined F1-score (mean of F1 at `n/5` and `n`): **Thyroid carcinoma**, **DIAMOND**, **Reactome** (combined F1 = `0.0932`).
+   - Full mapped seed set $S_0$ in the Reactome LCC: `643` genes (out of `682` total HGNC-verified GDAs for Thyroid carcinoma).
+   - Ran DIAMOnD ($\alpha = 1$) on the Reactome LCC (`12,918` nodes), excluded all known $S_0$ seeds, and extracted the top 100 putative disease genes.
+   - Top 10 ranked candidates: `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`.
+6. **3.2 Enrichment analysis** (`results/3.2/3.2_enrichr_all_terms.csv`, `results/3.2/3.2_enrichr_overlap_summary.csv`)
+   - Ran Enrichr via `gseapy.enrichr` (`organism="h. sapiens"`) on both the 100 putative genes and the 682 original Thyroid carcinoma GDAs across five libraries, using the `12,918`-gene Reactome LCC as the custom statistical background (`background_mode = reactome_lcc`) and filtering at `Adjusted P-value < 0.05`.
+   - Overlap summary (`sig_terms_putative` / `sig_terms_original` / `shared_sig_terms` / `pct_putative_in_original` / `jaccard_sig_terms`):
+     - **GO-BP** (`GO_Biological_Process_2026`): 180 / 750 / 105 / 58.33% / 0.1273
+     - **GO-MF** (`GO_Molecular_Function_2026`): 46 / 122 / 26 / 56.52% / 0.1831
+     - **GO-CC** (`GO_Cellular_Component_2026`): 19 / 33 / 8 / 42.11% / 0.1818
+     - **Reactome** (`Reactome_Pathways_2024`): 348 / 672 / 274 / 78.74% / 0.3673
+     - **KEGG** (`KEGG_2026`): 94 / 169 / 88 / 93.62% / 0.5029
+   - **Key takeaway:** Pathway-level consistency is very strong, especially in **KEGG** (93.62% of putative-enriched pathways are already enriched in the original GDAs) and **Reactome** (78.74%). `pct_putative_in_original` is more informative than Jaccard alone because the original GDA set (`682` genes) is much larger than the putative set (`100` genes), which naturally inflates the union in Jaccard for broad ontologies like GO-BP.
 
 ## 4. Drug repurposing
 

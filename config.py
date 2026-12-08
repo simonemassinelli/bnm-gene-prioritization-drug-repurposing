@@ -88,6 +88,7 @@ DISEASE_METRICS_FILE = task_table("1.3", "disease_metrics")
 TABLE1_FILE = task_table("1.3", "1_gda_summary")
 TABLE2_FILE = task_table("1.3", "2_top20_genes")
 LCC_PCT_COMPARISON_FILE = task_table("1.3", "lcc_pct_comparison")
+CV_METRICS_FILE = task_table("2.2", "cv_metrics")
 
 
 def ensure_dirs(*dirs: Path) -> None:
