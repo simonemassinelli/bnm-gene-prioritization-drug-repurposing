@@ -12,3 +12,4 @@ dependencies:
   - powerlaw
   - ipykernel
   - nbconvert
+  - pytorch
