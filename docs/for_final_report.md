@@ -71,16 +71,6 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - The top genes are CTNNB1, TP53, MYC, ESR1 and SMARCA4.
 
 
-
-
-
-
-
-
-
-
-
-
 ## 2. Algorithm comparison
 
 1. **Algorithms**
@@ -153,4 +143,9 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 ## 5. Optional
 
 - **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
+   Comparing PROCONSUL (temp = 1.0) against the Step 3.1 DIAMOnD top-20 candidates for Thyroid carcinoma (best performer from 3.1) on Reactome shows complete top-20 agreement with some rank reordering in the middle positions.   
+   -  **Identical top 3 and edges**: Both methods rank `HDAC1` (#1), `MAPK3` (#2), and `RUNX1` (#3) first, keep `SMARCC2` (#6) and `RBBP4` (#7) in place, and finish with `H3C1` (#19) and `RBBP5` (#20).
+   -  **Mid-list rank shifts**: Probabilistic sampling and multi-round averaging shift several candidates—for example, `DPY30` rises from #16 to #9 and `ASH2L` from #17 to #11, while `GAB1` moves from #11 to #18 and `SHC1` from #12 to #17.
+   - **Takeaway**: At T = 1.0, PROCONSUL reinforces the same core candidate genes as deterministic DIAMOnD while introducing some rank variation.
+   
 - **OPT2:** hypergraph analysis, when the brief gives the details.
