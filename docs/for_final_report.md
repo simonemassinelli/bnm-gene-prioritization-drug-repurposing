@@ -142,10 +142,10 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 
 ## 5. Optional
 
-- **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
-   Comparing PROCONSUL (temp = 1.0) against the Step 3.1 DIAMOnD top-20 candidates for Thyroid carcinoma (best performer from 3.1) on Reactome shows complete top-20 agreement with some rank reordering in the middle positions.   
-   -  **Identical top 3 and edges**: Both methods rank `HDAC1` (#1), `MAPK3` (#2), and `RUNX1` (#3) first, keep `SMARCC2` (#6) and `RBBP4` (#7) in place, and finish with `H3C1` (#19) and `RBBP5` (#20).
-   -  **Mid-list rank shifts**: Probabilistic sampling and multi-round averaging shift several candidates—for example, `DPY30` rises from #16 to #9 and `ASH2L` from #17 to #11, while `GAB1` moves from #11 to #18 and `SHC1` from #12 to #17.
-   - **Takeaway**: At T = 1.0, PROCONSUL reinforces the same core candidate genes as deterministic DIAMOnD while introducing some rank variation.
-   
+-  **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
+   Comparing PROCONSUL (`temp` = 1.0) against the Step 3.1 DIAMOnD top-20 candidates for Thyroid carcinoma (best performer from 3.1) on Reactome shows 17 shared top-20 genes with rank shifts and 3 method-specific additions on each side.
+   -  **Identical top 7**: Both methods match on `HDAC1` (#1), `MAPK3` (#2), `RUNX1` (#3), `HDAC2` (#4), `WDR5` (#5), `SMARCC2` (#6), and `RBBP4` (#7).
+   -  **Rank shifts and swaps**: Among shared genes, `SMARCA2` moves from #14 to #8 and `DPY30` from #16 to #9, while `STAT5A` shifts from #10 to #18 and `CDK4` from #13 to #17; `GRB2` (#8), `GAB1` (#11), and `SHC1` (#12) are unique to DIAMOnD's top 20 (`NaN` in PROCONSUL T=1 top 20), whereas `SMARCC1` (#16), `SMARCD2` (#19), and `H3C15` (#20) appear only in PROCONSUL's top 20 (`NaN` in DIAMOnD top 20).
+   -  **Takeaway**: At T = 1.0, PROCONSUL preserves the core top-7 ranking and most top-20 genes from deterministic DIAMOnD while reordering middle/lower ranks and swapping three candidates.
+
 - **OPT2:** hypergraph analysis, when the brief gives the details.
