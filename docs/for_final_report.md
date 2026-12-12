@@ -71,28 +71,26 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - The top genes are CTNNB1, TP53, MYC, ESR1 and SMARCA4.
 
 
-
-
-
-
-
-
-
-
-
 ## 2. Algorithm comparison
 
 1. **Algorithms**
-   - DIAMOnD with default parameters.
-   - Diffusion with `t` = 1.0 and `t` = 10.0.
-   - Run each one for every disease on both interactomes.
+  - DIAMOnD (`external/DIAMOnD.py`) with default parameters (`alpha = 1`).
+  - Heat diffusion, precomputing $\exp(-tL)$ on the graph Laplacian $L = D - A$ for `t` = `1.0` and `t` = `10.0`, starting from unit initial heat on training seeds ($S_T$).
+  - Run each algorithm for every disease on both interactome LCCs (`BioGRID` and `Reactome`).
 2. **5-fold cross-validation**
-   - Split the disease genes S0 into 5 parts. In each fold, 1 part is the probe set SP and the other 4 are the training seeds ST.
-   - For diffusion, remove the ST seed genes from the ranking, but keep the SP genes.
+  - Split each disease's mapped seed set $S_0$ into 5 subsets; in each fold, 1 subset is the probe set $S_P$ and the remaining 4 subsets form the training set $S_T$.
+  - Both Diamond and Diffusion algorithms filter out training seed genes ($S_T$, origin heat input = 1) from the ranked candidates while retaining probe genes ($S_P$).
 3. **Metrics**
-   - Compute precision, recall and F1-score (mean ± SD over the 5 folds).
-   - Use the top `n/5` and top `n` genes, where `n` is the number of disease genes.
-   - Show all diseases in box plots or heatmaps, and put the full tables in an appendix.
+  - compute precision, recall, and F1-score (mean ± SD across the 5 folds) for every `(interactome, disease, algorithm)` combination.
+  - Evaluated at top-$X$ cutoffs $X = \text{round}(n/5)$ (at least 1) and $X = n$, where $n$ is the number of disease genes mapped in the interactome LCC.
+  - Summarized across diseases using a heatmap at $X = n$ and boxplots at $X = (1/5)n$ and $X = n$, saving full tables and figures(`2.2_table_cv_metrics.csv`, `2.2_table_cv_summary_by_algo_net.csv`, `2.2_figure_f1_heatmap.pdf`, `2.2_figure_f1_boxplot.pdf`).
+4. **Implementation & outputs** (`2.2_table_cv_metrics.csv`, `2.2_table_cv_summary_by_algo_net.csv`, `2.2_figure_f1_heatmap.pdf`, `2.2_figure_f1_boxplot.pdf`)
+  - Batch execution loops over `BioGRID` and `Reactome` LCCs, filters GDAs to nodes present in each interactome LCC, runs 5-fold CV across all eligible diseases, and writes both detailed per-disease/cutoff metrics and aggregated summaries.
+  - Generates the cross-disease heatmap (`Top X = n`) and two-panel boxplot (`Top X = (1/5)n` and `Top X = n`).
+5. **Cross-disease performance** (`2.2_figure_f1_heatmap.pdf`, `2.2_figure_f1_boxplot.pdf`)
+  - DIAMOnD achieves higher median and upper-range mean F1-scores than heat diffusion across both cutoffs and both interactomes, with `Diffusion_t1.0` generally scoring higher than `Diffusion_t10.0`.
+  - `Reactome | DIAMOND` shows the strongest overall distribution across diseases, followed by `BioGRID | DIAMOND`.
+  - Cancer and epithelial/glandular tumors (such as *Thyroid carcinoma*, *Pancreatic ductal carcinoma*, *Gastresophageal junction adenocarcinoma*, *Large cell carcinoma*, *Richter transformation*, *Salivary duct carcinoma*, *Sarcoma*, and *Cancer*) show clearer F1 values, *Dilated cardiomyopathy* stands out under `Reactome | Diffusion_t1.0`, and weakly clustered diseases (*Essential tremor*, *Dyslexia*, *Cardioembolic stroke*) remain near zero.
 
 ## 3. New disease genes
 
@@ -144,5 +142,10 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 
 ## 5. Optional
 
-- **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
+-  **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
+   Comparing PROCONSUL (`temp` = 1.0) against the Step 3.1 DIAMOnD top-20 candidates for Thyroid carcinoma (best performer from 3.1) on Reactome shows 17 shared top-20 genes with rank shifts and 3 method-specific additions on each side.
+   -  **Identical top 7**: Both methods match on `HDAC1` (#1), `MAPK3` (#2), `RUNX1` (#3), `HDAC2` (#4), `WDR5` (#5), `SMARCC2` (#6), and `RBBP4` (#7).
+   -  **Rank shifts and swaps**: Among shared genes, `SMARCA2` moves from #14 to #8 and `DPY30` from #16 to #9, while `STAT5A` shifts from #10 to #18 and `CDK4` from #13 to #17; `GRB2` (#8), `GAB1` (#11), and `SHC1` (#12) are unique to DIAMOnD's top 20 (`NaN` in PROCONSUL T=1 top 20), whereas `SMARCC1` (#16), `SMARCD2` (#19), and `H3C15` (#20) appear only in PROCONSUL's top 20 (`NaN` in DIAMOnD top 20).
+   -  **Takeaway**: At T = 1.0, PROCONSUL preserves the core top-7 ranking and most top-20 genes from deterministic DIAMOnD while reordering middle/lower ranks and swapping three candidates.
+
 - **OPT2:** hypergraph analysis, when the brief gives the details.
