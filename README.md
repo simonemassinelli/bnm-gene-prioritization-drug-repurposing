@@ -12,14 +12,16 @@ The full requirements are in the [project brief](docs/BNM_project_ay_26_27.md).
 .
 ├── environment.yml     # Conda environment "bnm"
 ├── config.py           # Group info, folder and file paths, parameters
+├── bnm_utils.py        # Loaders shared by the step 2, 3 and OPT1 notebooks
 ├── 1_1_clean.py            # Step 1.1: interactome LCCs
 ├── 1_2_gda.py              # Step 1.2: disease genes checked against HGNC
 ├── 1_3_lcc_analysis.ipynb  # Step 1.3: LCC analysis, disease modules, Tables 1 and 2
+├── figure_for_report.ipynb # Figures and tables of the report and slides, from results/ only
 ├── data/
 │   ├── malattie_geni.csv   # The 20 diseases and their gene counts
 │   ├── raw/                # Downloaded files, ignored by Git (see "Data setup")
 │   └── clean/              # Written by 1_1_clean.py and 1_2_gda.py
-├── results/            # Tables; figures in results/figures/
+├── results/            # <task>/ tables and figures of each step; report_slide/ for the report and slides
 └── docs/               # Project brief and report notes
 ```
 
@@ -31,6 +33,12 @@ Create the conda environment once (Miniforge):
 mamba env create -f environment.yml
 ```
 
+Then register the Jupyter kernel once. It fixes `PYTHONHASHSEED=44`, so Python sets keep the same order in every run. DIAMOnD and PROCONSUL break p-value ties in set order, so without this their rankings can change from run to run. `environment.yml` sets the same variable for `conda activate bnm`, and `config.py` warns when it is missing.
+
+```bash
+conda run -n bnm python -m ipykernel install --user --name bnm --display-name "Python (bnm, PYTHONHASHSEED=44)" --env PYTHONHASHSEED 44
+```
+
 Then, after placing the data as described in "Data setup", run the steps from the project root in this order:
 
 ```bash
@@ -38,9 +46,26 @@ conda activate bnm
 python 1_1_clean.py
 python 1_2_gda.py
 jupyter nbconvert --to notebook --execute --inplace 1_3_lcc_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace 2_algorithm_comparison.ipynb
+jupyter nbconvert --to notebook --execute --inplace 3_disease_gene_identification.ipynb
+jupyter nbconvert --to notebook --execute --inplace 4_drug_repurposing.ipynb
+jupyter nbconvert --to notebook --execute --inplace opt1_proconsul.ipynb
+jupyter nbconvert --to notebook --execute --inplace opt2_hypergraph.ipynb
+jupyter nbconvert --to notebook --execute --inplace figure_for_report.ipynb
 ```
 
-`1_3_lcc_analysis.ipynb` can also be opened in Jupyter or VS Code with the `bnm` kernel.
+`figure_for_report.ipynb` reads only the CSV files in `results/` and writes every figure (PDF and PNG) and table (CSV and LaTeX) shown in the report and in the slides to `results/report_slide/`, with one colour scheme. It takes seconds, so anyone can redraw the figures without re-running the analysis. `report/build_report.py` and `slides/build_slides.py` take their figures and tables from there.
+
+### Report (local LaTeX)
+
+The report is built locally with TeX Live (LuaLaTeX, through `latexmk`); it is not on GitHub.
+
+1. Redraw figures and tables: `jupyter nbconvert --to notebook --execute --inplace figure_for_report.ipynb`.
+2. Copy them into the report: `python report/build_report.py`.
+3. Compile: `cd report && latexmk main.tex`. The PDF is `report/main.pdf`; `latexmk -c` removes the build files.
+4. Edit and preview in VS Code: open the project folder from WSL (`code .`), open `report/main.tex`, and use the LaTeX Workshop extension. Saving rebuilds the PDF, and **View LaTeX PDF** opens it next to the source.
+
+The notebooks select the `bnm` kernel, Python (bnm, PYTHONHASHSEED=44), on their own. In Jupyter or VS Code, choose that kernel, not the plain "Python 3" one.
 
 `malattie_geni.csv` has two columns: `Malattia` (disease name) and `Numero Geni` (number of associated genes).
 
@@ -72,7 +97,7 @@ data/raw/
 └── hgnc/       hgnc_complete_set.txt
 ```
 
-Scripts read these locations from `config.py` (`DISEASES_CSV`, `BIOGRID_HUMAN_FILE`, `REACTOME_FI_FILE`, `GEDIPNET_FILE`, `HGNC_FILE` and the matching `_ZIP` paths). If BioGRID or Reactome publish a newer release, update `BIOGRID_RELEASE` or `REACTOME_FI_VERSION` in `config.py`.
+Scripts read these locations from `config.py` (`DISEASES_CSV`, `BIOGRID_HUMAN_FILE`, `REACTOME_FI_FILE`, `GEDIPNET_FILE`, and `HGNC_FILE`). If BioGRID or Reactome publish a newer release, update `BIOGRID_RELEASE` or `REACTOME_FI_VERSION` in `config.py`.
 
 ## Workflow
 

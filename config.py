@@ -2,23 +2,24 @@
 
 from __future__ import annotations
 
-import json
 import os
 import random
+import warnings
 from pathlib import Path
-from typing import Any
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from cycler import cycler
+from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pandas as pd
 
 
 GROUP_ID = "03"
 AUTHORS = [
-    {"name": "Simone Massinelli", "student_id": None},   # TODO: student ID
+    {"name": "Simone Massinelli", "student_id": "2260166"},
     {"name": "Andrea Saccol", "student_id": "2268256"},
-    {"name": "Elisa Terzini", "student_id": "1982602"},               
+    {"name": "Elisa Terzini", "student_id": "1982602"},
 ]
 DELIVERY_DATE = "2026-12-21"
 SUBMISSION_DEADLINE = "2027-01-18 23:59"
@@ -31,10 +32,18 @@ RANDOM_SEED = 44
 
 
 def set_global_seed(seed: int = RANDOM_SEED) -> None:
-    """Set random seeds for reproducible runs."""
+    """Set random seeds for reproducible runs, and check the hash seed of this process."""
     random.seed(seed)
     np.random.seed(seed)
-    os.environ["PYTHONHASHSEED"] = str(seed)
+    # The order of Python sets depends on PYTHONHASHSEED, read only when Python starts:
+    # setting it here would be too late. DIAMOnD and PROCONSUL break p-value ties in
+    # set order, so a random hash seed changes their rankings from run to run.
+    if os.environ.get("PYTHONHASHSEED") != str(seed):
+        warnings.warn(
+            f"PYTHONHASHSEED is {os.environ.get('PYTHONHASHSEED')!r}, not {seed!r}: DIAMOnD rankings may differ "
+            f"between runs. Use the 'bnm' kernel, or start with PYTHONHASHSEED={seed}.",
+            stacklevel=2,
+        )
 
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -42,20 +51,18 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 CLEAN_DATA_DIR = DATA_DIR / "clean"
 RESULTS_DIR = ROOT_DIR / "results"
-IMAGE_DIR = RESULTS_DIR / "figures"
 REPORT_FILE = ROOT_DIR / "docs" / "BNM_project_ay_26_27.md"
 
 DISEASES_CSV = DATA_DIR / "malattie_geni.csv"
 
 BIOGRID_DIR = RAW_DATA_DIR / "biogrid"
 BIOGRID_RELEASE = "5.0.264"
-BIOGRID_ZIP = BIOGRID_DIR / "BIOGRID-ORGANISM-LATEST.tab3.zip"
 BIOGRID_HUMAN_FILE = BIOGRID_DIR / f"BIOGRID-ORGANISM-Homo_sapiens-{BIOGRID_RELEASE}.tab3.txt"
 
 REACTOME_DIR = RAW_DATA_DIR / "reactome"
 REACTOME_FI_VERSION = "09092026"
-REACTOME_FI_ZIP = REACTOME_DIR / f"FIsInGene_{REACTOME_FI_VERSION}_with_annotations.txt.zip"
 REACTOME_FI_FILE = REACTOME_DIR / f"FIsInGene_{REACTOME_FI_VERSION}_with_annotations.txt"
+REACTOME_GMT_ZIP = REACTOME_DIR / "ReactomePathways.gmt.zip"   # Pathway gene sets, hyperedges for OPT2
 
 GEDIPNET_FILE = RAW_DATA_DIR / "gedipnet" / "filtered_diseases.tsv"
 HGNC_FILE = RAW_DATA_DIR / "hgnc" / "hgnc_complete_set.txt"
@@ -71,6 +78,8 @@ def prefixed_path(base: Path, name: str) -> Path:
 BIOGRID_LCC_FILE = prefixed_path(CLEAN_DATA_DIR, "biogrid_lcc_edges.tsv")
 REACTOME_LCC_FILE = prefixed_path(CLEAN_DATA_DIR, "reactome_lcc_edges.tsv")
 GDA_FILE = prefixed_path(CLEAN_DATA_DIR, "gda.tsv")
+LCC_FILES = {"BioGRID": BIOGRID_LCC_FILE, "Reactome": REACTOME_LCC_FILE}
+
 
 # Result tables, one folder per task: results/<task>/<task>_table_<name>.csv
 def task_table(task: str, name: str) -> Path:
@@ -90,6 +99,10 @@ DISEASE_METRICS_FILE = task_table("1.3", "disease_metrics")
 TABLE1_FILE = task_table("1.3", "1_gda_summary")
 TABLE2_FILE = task_table("1.3", "2_top20_genes")
 LCC_PCT_COMPARISON_FILE = task_table("1.3", "lcc_pct_comparison")
+CONNECTIVITY_SEEDS_FILE = task_table("1.3", "connectivity_seeds")
+CONNECTIVITY_SUMMARY_FILE = task_table("1.3", "connectivity_summary")
+LCC_EIGENVALUES_FILE = task_table("1.3", "lcc_eigenvalues")
+LCC_DEGREE_COUNTS_FILE = task_table("1.3", "lcc_degree_counts")
 CV_METRICS_FILE = task_table("2.2", "cv_metrics")
 
 
@@ -109,107 +122,64 @@ TOP_K_DRUGS_GENES = 20
 TOP_K_CLINICAL_DRUGS = 3
 ENRICHMENT_PADJ_THRESH = 0.05
 
+# OPT2 hypergraph: pathways with 5-300 genes in the genome become hyperedges
+HYPEREDGE_MIN_GENOME = 5
+HYPEREDGE_MAX_GENOME = 300
 
+
+# One colour scheme for every figure (analysis notebooks, report and slides): steps of the Sapienza
+# template colours (red 6F0A19, teal 006778), checked for colour-blind separation.
+REPORT_SLIDE_DIR = RESULTS_DIR / "report_slide"
+REPORT_COLORS = {
+    "teal": "#00809A",       # BioGRID, known disease genes, DIAMOnD
+    "teal_dark": "#004B5A",  # dark end of the sequential (heat map) scale
+    "red": "#A8243A",        # Reactome, putative disease genes, heat diffusion
+    "red_light": "#D9798A",  # second red step (e.g. diffusion t = 10)
+    "grey": "#8A8A8A",       # reference series only
+    "ink": "#1A1A1A",        # text
+    "axis": "#595959",       # axes and ticks
+    "grid": "#E9EDEE",       # grid lines
+}
+# Aliases used by the analysis notebooks: same colours, so every plot of the project matches
 COLOR_PALETTE = {
-    "primary": "#1f77b4",
-    "secondary": "#ff7f0e",
-    "tertiary": "#2ca02c",
-    "neutral": "#7f7f7f",
+    "primary": REPORT_COLORS["teal"],
+    "secondary": REPORT_COLORS["red"],
+    "tertiary": REPORT_COLORS["teal_dark"],
+    "neutral": REPORT_COLORS["grey"],
 }
-
-INTERACTOME_COLORS = {
-    "BioGRID": "#1f77b4",
-    "Reactome": "#ff7f0e",
-}
-
-ALGORITHM_COLORS = {
-    "DIAMOND": "#2ca02c",
-    "Diffusion_t1.0": "#9467bd",
-    "Diffusion_t10.0": "#8c564b",
-}
-
-ENRICHMENT_OVERLAP_COLORS = {
-    "Known GDAs only": "#1f77b4",
-    "Putative genes only": "#ff7f0e",
-    "Shared": "#2ca02c",
-}
+INTERACTOME_COLORS = {"BioGRID": REPORT_COLORS["teal"], "Reactome": REPORT_COLORS["red"]}
+GROUP_COLORS = {"known": REPORT_COLORS["teal"], "putative": REPORT_COLORS["red"]}
+# Sequential colour map (white to teal) for heat maps
+SEQUENTIAL_CMAP = LinearSegmentedColormap.from_list(
+    "sapienza_teal", ["#FFFFFF", REPORT_COLORS["teal"], REPORT_COLORS["teal_dark"]])
 
 
 def apply_plot_style(base_size: int = 11) -> None:
-    """Apply clean publication-friendly Matplotlib defaults."""
+    """Matplotlib defaults shared by all notebooks: Arial (as the brief asks), Sapienza colours, light grid."""
+    c = REPORT_COLORS
     plt.rcParams.update({
-        "font.sans-serif": ["Arial", "DejaVu Sans"],
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "TeX Gyre Heros", "DejaVu Sans"],
+        "mathtext.fontset": "custom", "mathtext.rm": "Arial", "mathtext.it": "Arial:italic",
+        "mathtext.bf": "Arial:bold", "mathtext.fallback": "stixsans",
         "font.size": base_size,
-        "axes.titlesize": base_size + 2,
+        "axes.titlesize": base_size + 1,
         "axes.titleweight": "bold",
         "axes.labelsize": base_size,
         "axes.spines.top": False,
         "axes.spines.right": False,
+        "axes.prop_cycle": cycler(color=[c["teal"], c["red"], c["teal_dark"], c["red_light"], c["grey"]]),
+        "axes.edgecolor": c["axis"], "xtick.color": c["axis"], "ytick.color": c["axis"],
+        "axes.labelcolor": c["ink"], "text.color": c["ink"],
+        "axes.grid": True, "grid.color": c["grid"], "grid.linewidth": 0.6, "axes.axisbelow": True,
+        "image.cmap": "sapienza_teal",
+        "legend.frameon": False,
         "figure.dpi": 150,
         "savefig.bbox": "tight",
     })
 
 
-def save_artifact(
-    obj: Any,
-    name: str,
-    kind: str | None = None,
-    fmt: str | None = None,
-    width: float = 7.0,
-    height: float = 5.0,
-    index: bool = False,
-    close_fig: bool = True,
-) -> Path:
-    """Save a figure to results/figures/ (.pdf), a table to results/ (.csv) or other data to data/."""
-    stem = str(Path(name).with_suffix(""))
-
-    if kind is None:
-        if isinstance(obj, (mpl.figure.Figure, mpl.axes.Axes)):
-            kind = "image"
-        elif isinstance(obj, pd.DataFrame):
-            kind = "results"
-        else:
-            kind = "data"
-
-    def out(base: Path, default_fmt: str) -> tuple[Path, str]:
-        target_fmt = (fmt or default_fmt).lstrip(".").lower()
-        ensure_dirs(base)
-        return prefixed_path(base, f"{stem}.{target_fmt}"), target_fmt
-
-    if kind == "image":
-        if isinstance(obj, mpl.axes.Axes):
-            fig = obj.get_figure()
-        elif isinstance(obj, mpl.figure.Figure):
-            fig = obj
-        else:
-            raise TypeError(f"Expected Figure or Axes for image artifact, got {type(obj).__name__}")
-        out_path, target_fmt = out(IMAGE_DIR, "pdf")
-        fig.set_size_inches(width, height)
-        fig.savefig(out_path, format=target_fmt)
-        if close_fig:
-            plt.close(fig)
-        return out_path
-
-    if kind in {"results", "table", "csv"}:
-        out_path, _ = out(RESULTS_DIR, "csv")
-        pd.DataFrame(obj).to_csv(out_path, index=index)
-        return out_path
-
-    if kind == "data":
-        if isinstance(obj, pd.DataFrame):
-            out_path, _ = out(DATA_DIR, "csv")
-            obj.to_csv(out_path, index=index)
-        elif isinstance(obj, np.ndarray):
-            out_path, _ = out(DATA_DIR, "npy")
-            np.save(out_path, obj)
-        else:
-            out_path, _ = out(DATA_DIR, "json")
-            with open(out_path, "w", encoding="utf-8") as fh:
-                json.dump(obj, fh, indent=2)
-        return out_path
-
-    raise ValueError(f"Unknown artifact kind: {kind}")
-
-
 set_global_seed(RANDOM_SEED)
+if "sapienza_teal" not in mpl.colormaps:
+    mpl.colormaps.register(SEQUENTIAL_CMAP)
 apply_plot_style()

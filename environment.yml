@@ -12,4 +12,10 @@ dependencies:
   - powerlaw
   - ipykernel
   - nbconvert
+  - tqdm
+  - requests
+  - gseapy
   - pytorch
+  - python-pptx       # slides/build_slides.py
+variables:
+  PYTHONHASHSEED: "44"   # fixed set/dict order, so DIAMOnD ties break the same way in every run

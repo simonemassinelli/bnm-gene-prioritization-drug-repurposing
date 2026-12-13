@@ -8,9 +8,24 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 
-# Local settings and secrets
+# Local settings and secrets: .env holds personal tokens; example.env is its template, shared outside Git
 .claude/
 .env
+.env.*
+example.env
 .vscode/
 .idea/
 .DS_Store
+
+# Report (LaTeX) and slides stay private (the repo is public): sources, build scripts, figures, PDFs, pptx.
+# The report is built locally with LaTeX (see README, "Report").
+report/
+slides/
+
+# LaTeX build files anywhere else
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.out
+*.toc

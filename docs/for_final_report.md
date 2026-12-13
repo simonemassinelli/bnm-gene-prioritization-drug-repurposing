@@ -59,8 +59,8 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 6. **Interactome LCCs**
    - Mean degree: BioGRID 95.3, Reactome 41.9. Average clustering: BioGRID 0.15, Reactome 0.45. Largest eigenvalue λ1: BioGRID 431, Reactome 208 (`lcc_overview.csv`, `lcc_eigenvalues.pdf`).
    - Power law (`power_law.csv`, `degree_distribution.pdf`): it fits only the tail.
-     - BioGRID: α = 3.08 for k ≥ 412 (864 nodes), but the power law is rejected (p = 0.01), and a lognormal fits as well as the power law.
-     - Reactome: α = 4.54 for k ≥ 231 (278 nodes), and the power law is not rejected (p = 0.91).
+     - BioGRID: α = 3.08 for k ≥ 412 (864 nodes), but the power law is rejected (p = 0.04), and a lognormal fits as well as the power law.
+     - Reactome: α = 4.54 for k ≥ 231 (278 nodes), and the power law is not rejected (p = 0.81).
      - Both networks are heavy-tailed, but neither is a clear scale-free network.
 7. **Disease modules** (`table1_gda_network.csv`, `disease_lcc_metrics.csv`)
    - Cancer-type diseases form large modules: over 85% of genes are in the disease LCC in BioGRID.
@@ -69,6 +69,14 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 8. **Table 2** (`table2_top20_metrics.csv`, `table2_degree_vs_betweenness.pdf`)
    - Disease: Sarcoma in BioGRID (181 of 186 genes, 97.31%). Thyroid carcinoma is a close second (97.29%).
    - The top genes are CTNNB1, TP53, MYC, ESR1 and SMARCA4.
+   - CTNNB1 (β-catenin) has the highest degree because it acts in both Wnt signalling and cell adhesion, and because it is heavily studied, which inflates its number of known interactions. It has the highest betweenness because it connects signalling, adhesion and transcription modules, so it can push hub bias into the DIAMOnD and diffusion results, especially at t = 10.
+9. **Connectivity: seed genes against the whole interactome** (`1.3_table_connectivity_summary.csv`, `1.3_table_connectivity_seeds.csv`, `1.3_figure_connectivity_seeds.pdf`)
+   - Metrics: mean degree ⟨k⟩ in the whole interactome, and mean shortest path ⟨l⟩ (whole interactome: from 1,000 random genes; seed genes: between all seed pairs, paths in the whole interactome). From these: ⟨k⟩·⟨l⟩ and jumps per path, t⟨k⟩/⟨l⟩. With L = D − A, heat leaves a gene at a rate equal to its degree, so t⟨k⟩/⟨l⟩ says how many times the heat crosses a typical path in time t.
+   - Seed genes sit in the dense core. Their mean degree is 2.5× the interactome mean in BioGRID (238 against 95) and 1.9× in Reactome (80 against 42), and their mean path is 20–25% shorter (2.11 against 2.65 in BioGRID, 2.86 against 3.80 in Reactome), in 19–20 of 20 diseases.
+   - Jumps per path, whole interactome / seed genes: BioGRID 36 / 113 at t = 1 and 360 / 1,127 at t = 10; Reactome 11 / 28 at t = 1 and 110 / 277 at t = 10.
+   - Conclusion: t = 10 is too high for both interactomes. The heat reaches the uniform steady state, so the ranking keeps almost no information on where the seeds are. The effect is strongest in BioGRID, the denser network.
+   - Even t = 1 already spreads fast: the heat crosses a typical path 36 times in BioGRID and 11 times in Reactome. A t near ⟨l⟩/⟨k⟩ (about 0.03 for BioGRID and 0.09 for Reactome) would give about one crossing. This was not tested, because the brief fixes t = 1 and t = 10.
+   - t = 10 is not dropped from the analysis: it stays in the results, as the brief requires. It is reported as too high for networks this dense, which explains why it performs worse than t = 1 in step 2.
 
 
 ## 2. Algorithm comparison
@@ -87,10 +95,27 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 4. **Implementation & outputs** (`2.2_table_cv_metrics.csv`, `2.2_table_cv_summary_by_algo_net.csv`, `2.2_figure_f1_heatmap.pdf`, `2.2_figure_f1_boxplot.pdf`)
   - Batch execution loops over `BioGRID` and `Reactome` LCCs, filters GDAs to nodes present in each interactome LCC, runs 5-fold CV across all eligible diseases, and writes both detailed per-disease/cutoff metrics and aggregated summaries.
   - Generates the cross-disease heatmap (`Top X = n`) and two-panel boxplot (`Top X = (1/5)n` and `Top X = n`).
-5. **Cross-disease performance** (`2.2_figure_f1_heatmap.pdf`, `2.2_figure_f1_boxplot.pdf`)
-  - DIAMOnD achieves higher median and upper-range mean F1-scores than heat diffusion across both cutoffs and both interactomes, with `Diffusion_t1.0` generally scoring higher than `Diffusion_t10.0`.
-  - `Reactome | DIAMOND` shows the strongest overall distribution across diseases, followed by `BioGRID | DIAMOND`.
-  - Cancer and epithelial/glandular tumors (such as *Thyroid carcinoma*, *Pancreatic ductal carcinoma*, *Gastresophageal junction adenocarcinoma*, *Large cell carcinoma*, *Richter transformation*, *Salivary duct carcinoma*, *Sarcoma*, and *Cancer*) show clearer F1 values, *Dilated cardiomyopathy* stands out under `Reactome | Diffusion_t1.0`, and weakly clustered diseases (*Essential tremor*, *Dyslexia*, *Cardioembolic stroke*) remain near zero.
+5. **Box plot** (`2.2_figure_f1_boxplot.pdf`): one value per disease, one box per interactome and algorithm.
+  - DIAMOnD scores higher than heat diffusion at both cutoffs and on both interactomes. Median F1 over the 20 diseases: Reactome DIAMOnD 0.048 at X = n/5 and 0.037 at X = n; BioGRID DIAMOnD 0.029 and 0.030.
+  - Diffusion stays close to zero: on BioGRID its median is 0.000 for both times; on Reactome the best median is 0.012 (t = 1, X = n), and the medians at X = n/5 are 0.
+  - The DIAMOnD boxes are wide because the diseases differ a lot; the diffusion boxes are flat with a few outliers. The labelled outliers are the best diffusion scores: Congenital neurologic anomalies at X = n/5 and Dilated cardiomyopathy at X = n.
+  - `Diffusion_t1.0` scores higher than `Diffusion_t10.0`. This matches the connectivity analysis in §1.3 point 9: at t = 10 the heat crosses a typical path hundreds of times, so it is close to uniform and the ranking loses the position of the seeds.
+6. **Heat map** (`2.2_figure_f1_heatmap.pdf`, report version `2.2_figure_f1_heatmap_wide.pdf`): mean F1 at X = n, one cell per disease and configuration, diseases sorted by their best value.
+  - The Reactome DIAMOnD column is the darkest: it gives the best value for 11 of the 20 diseases, and DIAMOnD on either interactome for 17.
+  - Cancers are at the top (Thyroid carcinoma 0.093, Pancreatic ductal carcinoma 0.088, Gastresophageal junction adenocarcinoma 0.077), and the diseases with small modules in Table 1 (Essential tremor, Dyslexia, Cardioembolic stroke) fade to zero at the bottom: the size of the disease module predicts how well any algorithm can recover it.
+  - The BioGRID diffusion columns are almost empty, and on Reactome t = 10 is paler than t = 1 for 19 of the 20 diseases.
+  - **Where diffusion beats DIAMOnD** (Reactome, X = n): three diseases, not one.
+    - Congenital neurologic anomalies (0.028 against 0.007) and Cardioembolic stroke (t = 10, 0.013 against 0.000) are near zero for every method, so they are weak evidence.
+    - **Dilated cardiomyopathy is the clear case:** diffusion t = 1 reaches F1 = 0.085 ± 0.008, against 0.044 for DIAMOnD. This is the best diffusion value of all 20 diseases and the outlier of the X = n box plot. At X = n/5 DIAMOnD still wins on this disease (0.087 against 0.048).
+    - **Its genes are connected in a diffusion way, not by direct links:**
+      - Only 124 of its 228 genes (54%) fall in one disease LCC in Reactome. The others sit 2–3 steps away, through genes that are not disease genes, such as sarcomere, ion-channel and calcium-handling proteins.
+      - DIAMOnD adds a gene only if it has a significant number of *direct* links to the module, so it misses these genes.
+      - Heat diffusion follows every path, so it reaches them.
+    - **The neighbourhood is sparse, so t = 1 stays local:**
+      - The seed genes have a mean degree of 47.4 and a mean shortest path of 3.26 (`1.3_table_connectivity_seeds.csv`).
+      - So the heat crosses a seed-to-seed path only 14.5 times at t = 1, against 31.4 for Thyroid carcinoma, and the ranking keeps the position of the seeds.
+      - Congenital neurologic anomalies has the same profile (14.5 crossings, 25% of its genes in the disease LCC), which fits its small diffusion win.
+  - **Hypothesis not confirmed:** BioGRID keeps more disease genes connected (Table 1), but Reactome predicts better. The functional links of Reactome are more specific; the many physical links of BioGRID dilute the significance of each link.
 
 ## 3. New disease genes
 
@@ -108,44 +133,122 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - Winning triplet by combined F1-score (mean of F1 at `n/5` and `n`): **Thyroid carcinoma**, **DIAMOND**, **Reactome** (combined F1 = `0.0932`).
    - Full mapped seed set $S_0$ in the Reactome LCC: `643` genes (out of `682` total HGNC-verified GDAs for Thyroid carcinoma).
    - Ran DIAMOnD ($\alpha = 1$) on the Reactome LCC (`12,918` nodes), excluded all known $S_0$ seeds, and extracted the top 100 putative disease genes.
-   - Top 10 ranked candidates: `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`.
+   - Top 10 ranked candidates: `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`: chromatin regulators and RAS/MAPK signalling proteins.
+   - **The selected disease** (`3.1_figure_thyroid_carcinoma.pdf`, drawn by `figure_for_report.ipynb`):
+     - Thyroid carcinoma is the most common endocrine cancer. Most cases are papillary tumours driven by mutually exclusive alterations of the RAS/MAPK pathway, mainly BRAF V600E, RAS mutations and RET fusions (TCGA, Cell 2014); PI3K/AKT is the other main pathway. The candidates fit this biology.
+     - Panel A: combined F1 of the 6 configurations for this disease. Reactome DIAMOnD 0.093, BioGRID DIAMOnD 0.073, diffusion at most 0.011.
+     - Panel B: the top 20 candidates passed to step 4, with the number of Reactome pathways each is in (OPT2 hypergraph degree), in red the 10 with at least one approved drug in DGIdb.
 6. **3.2 Enrichment analysis** (`results/3.2/3.2_enrichr_all_terms.csv`, `results/3.2/3.2_enrichr_overlap_summary.csv`)
-   - Ran Enrichr via `gseapy.enrichr` (`organism="h. sapiens"`) on both the 100 putative genes and the 682 original Thyroid carcinoma GDAs across five libraries, using the `12,918`-gene Reactome LCC as the custom statistical background (`background_mode = reactome_lcc`) and filtering at `Adjusted P-value < 0.05`.
-   - Overlap summary (`sig_terms_putative` / `sig_terms_original` / `shared_sig_terms` / `pct_putative_in_original` / `jaccard_sig_terms`):
-     - **GO-BP** (`GO_Biological_Process_2026`): 180 / 750 / 105 / 58.33% / 0.1273
-     - **GO-MF** (`GO_Molecular_Function_2026`): 46 / 122 / 26 / 56.52% / 0.1831
-     - **GO-CC** (`GO_Cellular_Component_2026`): 19 / 33 / 8 / 42.11% / 0.1818
-     - **Reactome** (`Reactome_Pathways_2024`): 348 / 672 / 274 / 78.74% / 0.3673
-     - **KEGG** (`KEGG_2026`): 94 / 169 / 88 / 93.62% / 0.5029
-   - **Key takeaway:** Pathway-level consistency is very strong, especially in **KEGG** (93.62% of putative-enriched pathways are already enriched in the original GDAs) and **Reactome** (78.74%). `pct_putative_in_original` is more informative than Jaccard alone because the original GDA set (`682` genes) is much larger than the putative set (`100` genes), which naturally inflates the union in Jaccard for broad ontologies like GO-BP.
+   - Ran Enrichr via `gseapy.enrichr` (`organism="h. sapiens"`) on both the 100 putative genes and the 643 original Thyroid carcinoma GDAs in the Reactome LCC (S0; 39 of the 682 GDAs are not in the LCC and are excluded) across five libraries, using the `12,918`-gene Reactome LCC as the custom statistical background (`background_mode = reactome_lcc`) and filtering at `Adjusted P-value < 0.05`.
+   - **Why filter to the LCC:** the input of an enrichment test must be a subset of its background. Enrichr already drops input genes outside the background, so the results are identical with or without the filter, but the filter makes the tested set (643 genes) match the reported one.
+   - Overlap summary (`3.2_enrichr_overlap_summary.csv`; table in the report and the slides, `table_enrichment`):
+
+     | Library | Terms, 100 candidates | Terms, known genes | Shared | % of candidate terms shared | Jaccard |
+     | :--- | ---: | ---: | ---: | ---: | ---: |
+     | GO-BP (`GO_Biological_Process_2026`) | 180 | 750 | 105 | 58.3 | 0.127 |
+     | GO-MF (`GO_Molecular_Function_2026`) | 46 | 122 | 26 | 56.5 | 0.183 |
+     | GO-CC (`GO_Cellular_Component_2026`) | 19 | 33 | 8 | 42.1 | 0.182 |
+     | Reactome (`Reactome_Pathways_2024`) | 348 | 672 | 274 | 78.7 | 0.367 |
+     | KEGG (`KEGG_2026`) | 94 | 169 | 88 | 93.6 | 0.503 |
+   - **Key takeaway:** Pathway-level consistency is very strong, especially in **KEGG** (93.62% of putative-enriched pathways are already enriched in the original GDAs) and **Reactome** (78.74%). `pct_putative_in_original` is more informative than Jaccard alone because the original GDA set (`643` genes) is much larger than the putative set (`100` genes), which naturally inflates the union in Jaccard for broad ontologies like GO-BP.
+   - **Caveat on Reactome:** the winning interactome is Reactome, whose links come from shared Reactome pathways. DIAMOnD picks genes linked to the seeds, so they share Reactome pathways with the seeds partly by construction, and the 78.74% Reactome agreement is not fully independent evidence. KEGG (93.62%) is a less circular check, although KEGG and Reactome pathways overlap in part.
 
 ## 4. Drug repurposing
 
-1. **Candidate gene selection and drug retrieval (`4.1`)**
-   - **Implemented in [`4_drug_repurposing.ipynb`](../4_drug_repurposing.ipynb).**
-   - Selected the top 20 putative genes from Step 3.1 (`results/4.1/4.1_top20_candidates.csv`): `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`, `JUN`, `TP53BP1`, `CDK4`, `KDM1A`, `SHC1`, `PRMT5`, `SIN3A`, `NCOR1`, `SMARCA2`, `EP300`.
-   - Queried the DGIdb GraphQL API (`https://dgidb.org/api/graphql`) for all drug–gene interactions involving these 20 genes and filtered to approved drugs (`approved = True`), saving unique interactions to `results/4.1/4.1_approved_interactions.csv`.
-2. **Drug ranking (unweighted count vs. rank-weighted score)**
-   - **Standard count ranking** (`results/4.1/4.1_approved_drugs_ranking.csv`): ranked approved drugs by the number of unique top-20 genes targeted. Top 3:
-     1. `DAUNORUBICIN LIPOSOMAL` — 3 targets (`HDAC1, HDAC2, RUNX1`)
-     2. `4-PHENYLBUTYRIC ACID` — 2 targets (`HDAC1, HDAC2`)
-     3. `ARSENIC TRIOXIDE` — 2 targets (`JUN, MAPK3`)
-   - **Rank-weighted heuristic ranking** (`results/4.1/4.1_approved_drugs_weighted_ranking.csv`): because 13 drugs tied at 2 targets, each gene at rank $r \in \{1,\dots,20\}$ was assigned linear weight $w_r = 21 - r$, and drugs were ranked by $\sum w_r$ across their targets. Top 3:
-     1. `DAUNORUBICIN LIPOSOMAL` — score 55 (`HDAC1` w=20, `RUNX1` w=18, `HDAC2` w=17)
-     2. `4-PHENYLBUTYRIC ACID` — score 37 (`HDAC1` w=20, `HDAC2` w=17)
-     3. `BELINOSTAT` — score 37 (`HDAC1` w=20, `HDAC2` w=17)
-3. **ClinicalTrials.gov validation (`4.2`)**
-   - Queried the ClinicalTrials.gov REST API v2 (`https://clinicaltrials.gov/api/v2/studies`) for the top 3 rank-weighted drugs using `query.cond = "Thyroid carcinoma"` and `query.term = <drug_name>` (`results/4.2/4.2_clinical_trials_weighted_top3.csv`):
-     - `DAUNORUBICIN LIPOSOMAL`: **7** trials (e.g., `NCT06713057`, *Efficacy of Organoid-Based Chemotherapy Drug...*).
-     - `4-PHENYLBUTYRIC ACID`: **0** trials under the exact query string (highlighting a potential repurposing candidate not yet tested under this exact term for thyroid carcinoma).
-     - `BELINOSTAT`: **2** trials (e.g., `NCT00413075`, *Study of Oral PXD101 in Patients With Advanced...*).
+1. **Candidate genes and drug retrieval (4.1)**, implemented in [`4_drug_repurposing.ipynb`](../4_drug_repurposing.ipynb)
+   - Top 20 putative genes of step 3.1 (`results/4.1/4.1_top20_candidates.csv`): `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`, `GAB1`, `SHC1`, `CDK4`, `SMARCA2`, `H4C1`, `DPY30`, `ASH2L`, `JUN`, `H3C1`, `RBBP5`.
+   - DGIdb GraphQL API (`https://dgidb.org/api/graphql`): all drug–gene interactions of these 20 genes, filtered to approved drugs. 111 unique interactions (`4.1_approved_interactions.csv`), 96 approved drugs. 10 of the 20 genes have at least one approved drug: HDAC1, MAPK3, RUNX1, HDAC2, GRB2, IGF1R, STAT5A, SHC1, CDK4, JUN.
+2. **Unweighted ranking** (`4.1_approved_drugs_ranking.csv`): drugs ranked by the number of top-20 genes they act on.
+   - 1 drug acts on 3 genes: `DAUNORUBICIN LIPOSOMAL` (HDAC1, HDAC2, RUNX1).
+   - 13 drugs tie at 2 genes (ranks 2–14), so ranks 2 and 3 only reflect alphabetical order: `4-PHENYLBUTYRIC ACID` (HDAC1, HDAC2) and `ARSENIC TRIOXIDE` (JUN, MAPK3).
+3. **Rank-weighted ranking** (`4.1_approved_drugs_weighted_ranking.csv`): to break the tie, the gene at rank r gets weight w = 21 − r, and a drug scores the sum of the weights of its genes. Top 15:
+
+   | Rank | Drug | Score | Genes (weight) |
+   | ---: | :--- | ---: | :--- |
+   | 1 | DAUNORUBICIN LIPOSOMAL | 55 | HDAC1 (20), RUNX1 (18), HDAC2 (17) |
+   | 2–11 | 4-PHENYLBUTYRIC ACID, BELINOSTAT, CHIDAMIDE, GIVINOSTAT, GIVINOSTAT HYDROCHLORIDE, PANOBINOSTAT, PANOBINOSTAT LACTATE, ROMIDEPSIN, VALPROIC ACID, VORINOSTAT | 37 | HDAC1 (20), HDAC2 (17) |
+   | 12 | PAZOPANIB | 29 | HDAC2 (17), IGF1R (12) |
+   | 13 | IMATINIB | 27 | RUNX1 (18), SHC1 (9) |
+   | 14 | ARSENIC TRIOXIDE | 22 | MAPK3 (19), JUN (3) |
+   | 15 | CYCLOPHOSPHAMIDE ANHYDROUS | 19 | MAPK3 (19) |
+
+4. **How the top 3 changes from unweighted to weighted**
+   - Rank 1 stays `DAUNORUBICIN LIPOSOMAL`: it acts on the most genes and on high-ranked ones.
+   - Rank 2 stays `4-PHENYLBUTYRIC ACID` (HDAC1 + HDAC2).
+   - Rank 3 changes from `ARSENIC TRIOXIDE` to `BELINOSTAT`. Arsenic trioxide acts on MAPK3 (rank 2) but also on JUN (rank 18, weight 3), so it drops from 3 to 14. Belinostat acts on HDAC1 and HDAC2 (ranks 1 and 4) and rises from 4 to 3.
+   - The weighting moves the HDAC inhibitors to the top, but it does not break the tie among them: 10 drugs score 37, so ranks 2 and 3 are again alphabetical. The robust result is the drug class (HDAC inhibitors), not one drug.
+   - Daunorubicin is an anthracycline that inhibits topoisomerase II, not an HDAC inhibitor; DGIdb also lists indirect interactions, so its first place needs care.
+5. **ClinicalTrials.gov (4.2)**, REST API v2 (`https://clinicaltrials.gov/api/v2/studies`), `query.cond = "Thyroid carcinoma"`, `query.term = <drug>`:
+
+   | Drug | Unweighted rank | Weighted rank | Trials | Example |
+   | :--- | ---: | ---: | ---: | :--- |
+   | DAUNORUBICIN LIPOSOMAL | 1 | 1 | 7 | NCT03211117 (anaplastic thyroid cancer: pembrolizumab, chemotherapy and radiation therapy) |
+   | 4-PHENYLBUTYRIC ACID | 2 | 2 | 0 | – |
+   | ARSENIC TRIOXIDE | 3 | 14 | 0 | – (`4.2_clinical_trials_unweighted_top3.csv`) |
+   | BELINOSTAT | 4 | 3 | 2 | NCT00413075 (oral PXD101 in advanced solid tumours or lymphoma) |
+
+   - With the weighting, the third drug has 2 trials instead of 0: belinostat has already been tested in patients with thyroid tumours, while arsenic trioxide has not.
+   - 4-phenylbutyric acid has no trial for thyroid carcinoma: it is untested, not shown to fail, so it is the most open repurposing candidate.
+   - The count comes from a text search: a trial may match on words in its description, not because the drug is in a study arm (the daunorubicin example tests pembrolizumab and chemotherapy). The count says nothing about trial results.
 
 ## 5. Optional
 
--  **OPT1:** run PROCONSUL (`temp` = 1) and compare its top 20 genes with the top 20 from the best algorithm.
-   Comparing PROCONSUL (`temp` = 1.0) against the Step 3.1 DIAMOnD top-20 candidates for Thyroid carcinoma (best performer from 3.1) on Reactome shows 17 shared top-20 genes with rank shifts and 3 method-specific additions on each side.
-   -  **Identical top 7**: Both methods match on `HDAC1` (#1), `MAPK3` (#2), `RUNX1` (#3), `HDAC2` (#4), `WDR5` (#5), `SMARCC2` (#6), and `RBBP4` (#7).
-   -  **Rank shifts and swaps**: Among shared genes, `SMARCA2` moves from #14 to #8 and `DPY30` from #16 to #9, while `STAT5A` shifts from #10 to #18 and `CDK4` from #13 to #17; `GRB2` (#8), `GAB1` (#11), and `SHC1` (#12) are unique to DIAMOnD's top 20 (`NaN` in PROCONSUL T=1 top 20), whereas `SMARCC1` (#16), `SMARCD2` (#19), and `H3C15` (#20) appear only in PROCONSUL's top 20 (`NaN` in DIAMOnD top 20).
-   -  **Takeaway**: At T = 1.0, PROCONSUL preserves the core top-7 ranking and most top-20 genes from deterministic DIAMOnD while reordering middle/lower ranks and swapping three candidates.
+- **OPT1: PROCONSUL against DIAMOnD** (`opt1_proconsul.ipynb`, `results/5.1/5.1_top20_comparison.csv`). PROCONSUL (temperature 1) was run on the best combination (Thyroid carcinoma, Reactome) and its top 20 compared with the DIAMOnD top 20 of step 3.1.
+   - **17 of 20 genes are shared.** The top 7 are the same genes: HDAC1, MAPK3 and RUNX1 keep ranks 1–3, SMARCC2 and RBBP4 keep ranks 6 and 7, and only HDAC2 and WDR5 swap ranks 4 and 5.
+   - **Genes that move up with PROCONSUL** are chromatin and histone genes: SMARCA2 (14 → 8), DPY30 (16 → 9), H4C1 (15 → 10), ASH2L (17 → 11), H3C1 (19 → 13) and RBBP5 (20 → 15), and also JUN (18 → 12).
+   - **Genes that move down** are signalling genes: IGF1R (9 → 14), STAT5A (10 → 18) and CDK4 (13 → 20).
+   - **Genes in only one top 20:**
 
-- **OPT2:** hypergraph analysis, when the brief gives the details.
+     | Only DIAMOnD (rank) | Only PROCONSUL (rank) |
+     | :--- | :--- |
+     | GRB2 (8) | SMARCC1 (16) |
+     | GAB1 (11) | SMARCD2 (17) |
+     | SHC1 (12) | H3C15 (19) |
+
+   - **Interpretation:** the three genes that leave are RAS/MAPK adaptor proteins; the three that enter are SWI/SNF chromatin remodelling subunits and a histone. The probabilistic choice keeps the core of the ranking and, lower down, favours the dense chromatin group of the module over the signalling hubs.
+   - Confirmed by the full re-run of 13 December 2026 (15:56): same 17 shared genes and the same rank shifts.
+
+- **OPT2: hypergraph analysis of the Thyroid carcinoma module** (implemented in [`opt2_hypergraph.ipynb`](../opt2_hypergraph.ipynb), results in `results/5.2/`; based on the lesson *BNM 3.4: Beyond Pairwise Interactions*).
+   - **Why a hypergraph:**
+     - In a graph, an edge joins exactly 2 genes. Biology, instead, is multi-way: a complex, a signalling cascade or a pathway involves many proteins at once.
+     - The **clique expansion** turns a group into all its pairs. A pathway of 10 genes becomes 45 edges (10·9/2). It adds false-positive edges, and the 3 edges A–B, B–C, A–C cannot tell an A–B–C complex from 3 independent interactions.
+     - A **hyperedge** joins the whole set at once, so one pathway stays one event.
+   - **Questions:**
+     1. Do the putative genes of step 3 sit in the same pathways as the known disease genes?
+     2. Which genes are central when pathways, not pairs, are the unit of interaction?
+     3. What does the spectrum of the hypergraph Laplacian say about its groups, and how much does the clique expansion lose?
+   - **Definition:** H = (V, E), where every hyperedge e is a non-empty subset of V.
+     - **Vertices V:** 743 genes, the 643 known genes S0 in the Reactome LCC (`known`) and the 100 DIAMOnD candidates of step 3.1 (`putative`).
+     - **Hyperedges E:** Reactome pathways from `data/raw/reactome/ReactomePathways.gmt.zip` (19 October 2026, 2,874 human pathways). Reactome is also the winning interactome, so the gene symbols match without conversion.
+     - **Filters:**
+       1. Keep pathways with 5–300 genes in the whole genome, the usual gene-set filter. This drops very large top-level pathways, such as *Signal Transduction* with 2,623 genes, which would join almost everything.
+       2. Keep only the members that are in V, and drop hyperedges with fewer than 2 members (1,338 pathways left).
+       3. Merge hyperedges with exactly the same members. Reactome nests pathways, so a parent and its child often have the same genes in V. This leaves 1,030 hyperedges and 10,599 memberships.
+     - **Incidence matrix H** (|V| × |E| = 743 × 1,030): h(v, e) = 1 if gene v is in pathway e. The row sum is the **degree** of a gene (number of pathways it is in), and the column sum is the **size** of a hyperedge (number of genes in it).
+     - Settings in `config.py`: `REACTOME_GMT_ZIP`, `HYPEREDGE_MIN_GENOME` = 5, `HYPEREDGE_MAX_GENOME` = 300. Only `numpy`, `scipy`, `pandas` and `matplotlib` are used; HyperNetX, shown in the lesson, is not needed.
+   - **Structure** (`5.2_table_structure.csv`, `5.2_figure_degree_size.pdf`):
+     - 88 known and 2 putative genes (`C19ORF84`, `SMARCA1`) are in no pathway; they are left out of the spectral analysis.
+     - The genes that are in at least one pathway form 2 connected components; the largest has 651 genes.
+     - Gene degree: median 10 among the 653 genes in a pathway, maximum 141 (GRB2). Hyperedge size: median 7, maximum 94 (*Epigenetic regulation of gene expression*).
+     - **Putative genes are pathway hubs:** median degree 19 against 6 for known genes (Mann–Whitney p = 5e-16). DIAMOnD adds genes linked to many seeds, and these are often signalling and chromatin hubs.
+     - **Shared biology:** 552 hyperedges contain both known and putative genes, and 99.5% of the pathway memberships of putative genes are in pathways that also contain known genes. This agrees with the enrichment overlap of step 3.2.
+     - **Cost of the clique expansion:** drawing the 1,030 pathways as pairs needs 110,009 pairwise edges, which collapse into 35,303 distinct gene pairs. Which genes act together in which pathway is lost.
+   - **Centrality** (`5.2_table_gene_centrality.csv`, `5.2_table_pathway_centrality.csv`):
+     - **Method:** clique-motif eigenvector centrality (Benson, 2019), the leading eigenvector of H·Hᵀ with a zero diagonal. Two genes are linked with a weight equal to the number of pathways they share, so a gene is central if it shares many pathways with other central genes. Pathway centrality is the leading eigenvector of Hᵀ·H, the line graph, where two pathways are linked by the number of genes they share.
+     - **Top genes:** GRB2, PIK3R1, PIK3CA, KRAS, HRAS, NRAS, SRC, MAPK3 and MAPK1, the hubs of the PI3K/AKT and RAS/MAPK pathways, which are core pathways in thyroid carcinoma.
+     - **Putative genes rank high:** they are more central than known genes (Mann–Whitney p = 6e-26), and 15 of the top 50 genes are putative. GRB2 (putative rank 8) is the most central gene of the whole hypergraph.
+     - **Some top DIAMOnD genes rank low:** RUNX1 (rank 143), SMARCC2 (127) and IGF1R (222) are in few pathways. DIAMOnD ranks genes by interactome links, not by pathway membership, so the two views complement each other.
+     - **Top pathways:** *PIP3 activates AKT signaling*, *Signaling by Nuclear Receptors* and *ESR-mediated signaling*.
+     - **Link with step 4:** the drug targets HDAC1 and HDAC2 rank 12 and 27 of 743, because they bridge many chromatin pathways. The lesson calls such genes essential proteins bridging several complexes: a drug that hits them can act on more of the disease biology, but also risks more side effects.
+   - **Spectrum** (`5.2_table_spectrum.csv`, `5.2_figure_spectrum.pdf`), on the largest component (651 genes):
+     - **Method:** normalised hypergraph Laplacian (Zhou et al., 2006), Δ = I − Dv^−1/2 H W De^−1 Hᵀ Dv^−1/2, with Dv the gene degrees, De the hyperedge sizes and W the hyperedge weights (all 1). Its eigenvalues lie in [0, 1], and the number of zero eigenvalues equals the number of connected components. With fewer than 800 genes, a full dense eigendecomposition (`numpy.linalg.eigh`) is used. The comparison is the normalised Laplacian of the clique expansion, whose eigenvalues lie in [0, 2].
+     - **One component:** Δ has a single zero eigenvalue.
+     - **Spectral gap:** λ2 = 0.104 for the hypergraph, against 0.225 for the clique expansion. Since the two operators have different ranges, compare λ2 with the largest eigenvalue: 0.10 against 0.17. A smaller gap means the hypergraph splits more easily into groups of pathways; in the clique expansion, the large pathways add many pairwise edges that glue the groups together.
+     - **No sharp group structure:** after λ3 the eigenvalues rise smoothly, with no large gap. The disease pathways and the putative genes form one cohesive block rather than separate modules.
+   - **Takeaway:** the putative genes are not a separate group. They are pathway hubs that share almost all their pathways with the known genes, so in pathway terms they extend the existing disease module.
+   - **Not implemented** (possible extensions):
+     1. **Drug hyperedges:** one hyperedge per approved drug, joining all its targets in V (DGIdb), and a ranking of drugs by hyperedge centrality, as a hypergraph version of step 4.
+     2. **Drug–target–disease hypergraph:** one ternary relation per triplet, as in the polypharmacology example of the lesson.
+     3. **Hypergraph diffusion:** Δ instead of the graph Laplacian in the step 2 heat diffusion, compared by cross-validation F1.
+     4. **H-motifs and hypergraph neural networks:** out of scope, as listed in the lesson.
+   - **References:** Zhou D, Huang J, Schölkopf B. Learning with hypergraphs: clustering, classification, and embedding. NIPS, 2006. Benson AR. Three hypergraph eigenvector centralities. SIAM J Math Data Sci, 2019. Klamt S, Haus UU, Theis F. Hypergraphs and cellular networks. PLoS Comput Biol, 2009. Feng S, et al. Hypergraph models of biological networks to identify genes critical to pathogenic viral response. BMC Bioinformatics, 2021.
