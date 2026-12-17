@@ -31,15 +31,10 @@ Describe in this section the experimental procedures and resources, data analysi
         * filter out all non-human interactions, i.e., both “organism A” and “B” fields must be \= 9606 (Homo sapiens)  
         * keep only “physical” interactions” (“Experimental System Type” \= physical)
 
-        
-
-        
-
       * Reactome Functional Interactions ([https\://reactome.org/download-data](https://reactome.org/download-data)):  
         * Download the most recent usable file among those available (versions 202X)  
         * Use Gene1 Gene2 columns
-
-		  
+ 
 For all the interactomes, purge out redundant interactions and self loops and isolate the largest connected component (interactome LCCs).
 
 2. **Gather gene-disease associations** (GDAs) from GeDiPNet selecting the diseases associated with each group:  

@@ -51,10 +51,9 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - For each node in the disease LCC, compute degree, betweenness, eigenvector and closeness centrality, and betweenness/degree.
 3. **Table 1**
    - For each disease and interactome: number of GDAs, GDAs present in the interactome, disease LCC size, and percentage in the LCC (LCC size / GDAs present).
-4. **Table 2 and scatterplot**
-   - Pick the disease with the highest percentage in the LCC, on either interactome.
-   - Make Table 2: its top 20 genes ranked by degree, with all the metrics above.
-   - Plot degree against betweenness.
+4. **Table 2**
+   - Table 2 uses thyroid carcinoma in Reactome, the disease and interactome of steps 3 and 4 (`config.TABLE2_DISEASE`, `config.TABLE2_INTERACTOME`), not the disease with the highest percentage in the LCC.
+   - Make Table 2: its top 20 genes ranked by degree, with all the metrics above. The degree-betweenness scatterplot was dropped.
 5. **Implemented in [`lcc_analysis.ipynb`](../lcc_analysis.ipynb)** (igraph, `bnm` conda environment). Tables are in `results/`, and figures in `results/figures/`.
 6. **Interactome LCCs**
    - Mean degree: BioGRID 95.3, Reactome 41.9. Average clustering: BioGRID 0.15, Reactome 0.45. Largest eigenvalue λ1: BioGRID 431, Reactome 208 (`lcc_overview.csv`, `lcc_eigenvalues.pdf`).
@@ -66,10 +65,10 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - Cancer-type diseases form large modules: over 85% of genes are in the disease LCC in BioGRID.
    - Essential tremor, Dyslexia and Cardioembolic stroke barely form a module: 23–31% in BioGRID and 6–10% in Reactome.
    - BioGRID always gives a larger fraction than Reactome.
-8. **Table 2** (`table2_top20_metrics.csv`, `table2_degree_vs_betweenness.pdf`)
-   - Disease: Sarcoma in BioGRID (181 of 186 genes, 97.31%). Thyroid carcinoma is a close second (97.29%).
-   - The top genes are CTNNB1, TP53, MYC, ESR1 and SMARCA4.
-   - CTNNB1 (β-catenin) has the highest degree because it acts in both Wnt signalling and cell adhesion, and because it is heavily studied, which inflates its number of known interactions. It has the highest betweenness because it connects signalling, adhesion and transcription modules, so it can push hub bias into the DIAMOnD and diffusion results, especially at t = 10.
+8. **Table 2** (`1.3_table_2_top20_genes.csv`)
+   - Disease: thyroid carcinoma in Reactome (571 of 643 genes in the disease LCC, 88.8%).
+   - EP300 has the highest degree (158) and betweenness (0.131): it is the main bridge of the module. The rest is the PI3K/AKT and RAS/MAPK signalling core (PIK3R1, PIK3CA, AKT1, MAPK1, SRC, HRAS, KRAS).
+   - All 20 genes are in the top 6.2% by degree of the whole Reactome LCC, so the module is centred on interactome hubs.
 9. **Connectivity: seed genes against the whole interactome** (`1.3_table_connectivity_summary.csv`, `1.3_table_connectivity_seeds.csv`, `1.3_figure_connectivity_seeds.pdf`)
    - Metrics: mean degree ⟨k⟩ in the whole interactome, and mean shortest path ⟨l⟩ (whole interactome: from 1,000 random genes; seed genes: between all seed pairs, paths in the whole interactome). From these: ⟨k⟩·⟨l⟩ and jumps per path, t⟨k⟩/⟨l⟩. With L = D − A, heat leaves a gene at a rate equal to its degree, so t⟨k⟩/⟨l⟩ says how many times the heat crosses a typical path in time t.
    - Seed genes sit in the dense core. Their mean degree is 2.5× the interactome mean in BioGRID (238 against 95) and 1.9× in Reactome (80 against 42), and their mean path is 20–25% shorter (2.11 against 2.65 in BioGRID, 2.86 against 3.80 in Reactome), in 19–20 of 20 diseases.
