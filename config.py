@@ -98,9 +98,6 @@ POWER_LAW_FILE = task_table("1.3", "power_law")
 DISEASE_METRICS_FILE = task_table("1.3", "disease_metrics")
 TABLE1_FILE = task_table("1.3", "1_gda_summary")
 TABLE2_FILE = task_table("1.3", "2_top20_genes")
-# Table 2 uses the disease and interactome selected in step 3 (best combined F1, DIAMOnD)
-TABLE2_DISEASE = "Thyroid carcinoma"
-TABLE2_INTERACTOME = "Reactome"
 LCC_PCT_COMPARISON_FILE = task_table("1.3", "lcc_pct_comparison")
 CONNECTIVITY_SEEDS_FILE = task_table("1.3", "connectivity_seeds")
 CONNECTIVITY_SUMMARY_FILE = task_table("1.3", "connectivity_summary")
@@ -128,6 +125,9 @@ ENRICHMENT_PADJ_THRESH = 0.05
 # OPT2 hypergraph: pathways with 5-300 genes in the genome become hyperedges
 HYPEREDGE_MIN_GENOME = 5
 HYPEREDGE_MAX_GENOME = 300
+
+#ENRICH ANALYSIS
+ORGANISM = "h sapiens"
 
 
 # One colour scheme for every figure (analysis notebooks, report and slides): steps of the Sapienza
