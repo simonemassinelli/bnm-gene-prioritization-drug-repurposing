@@ -12,11 +12,17 @@ The full requirements are in the [project brief](docs/BNM_project_ay_26_27.md).
 .
 ├── environment.yml     # Conda environment "bnm"
 ├── config.py           # Group info, folder and file paths, parameters
-├── bnm_utils.py        # Loaders shared by the step 2, 3 and OPT1 notebooks
+├── bnm_utils.py        # Loaders shared by the step 2, 3, 4 and OPT1 notebooks
+├── 1_0_download.py         # Step 1.0: check or download raw datasets into data/raw/
 ├── 1_1_clean.py            # Step 1.1: interactome LCCs
 ├── 1_2_gda.py              # Step 1.2: disease genes checked against HGNC
-├── 1_3_lcc_analysis.ipynb  # Step 1.3: LCC analysis, disease modules, Tables 1 and 2
-├── figure_for_report.ipynb # Figures and tables of the report and slides, from results/ only
+├── 1_3_lcc_analysis.ipynb              # Step 1.3: LCC analysis, disease modules, Tables 1 and 2
+├── 2_algorithm_comparison.ipynb        # Step 2: 5-fold CV for DIAMOnD and heat diffusion
+├── 3_disease_gene_identification.ipynb # Step 3: top 100 candidates and Enrichr enrichment
+├── 4_drug_repurposing.ipynb            # Step 4: DGIdb ranking, ClinicalTrials.gov, hypergraph centrality
+├── opt1_proconsul.ipynb                # OPT1: PROCONSUL vs. DIAMOnD top-20 comparison
+├── opt2_hypergraph.ipynb               # OPT2: Reactome pathway hypergraph analysis
+├── figure_for_report.ipynb             # Figures and tables of the report and slides, from results/ only
 ├── data/
 │   ├── malattie_geni.csv   # The 20 diseases and their gene counts
 │   ├── raw/                # Downloaded files, ignored by Git (see "Data setup")
@@ -43,6 +49,7 @@ Then, after placing the data as described in "Data setup", run the steps from th
 
 ```bash
 conda activate bnm
+python 1_0_download.py --check   # or omit --check to download missing raw files
 python 1_1_clean.py
 python 1_2_gda.py
 jupyter nbconvert --to notebook --execute --inplace 1_3_lcc_analysis.ipynb
@@ -93,11 +100,12 @@ data/raw/
 │               BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt
 ├── reactome/   FIsInGene_09092026_with_annotations.txt.zip
 │               FIsInGene_09092026_with_annotations.txt
+│               ReactomePathways.gmt.zip
 ├── gedipnet/   filtered_diseases.tsv
 └── hgnc/       hgnc_complete_set.txt
 ```
 
-Scripts read these locations from `config.py` (`DISEASES_CSV`, `BIOGRID_HUMAN_FILE`, `REACTOME_FI_FILE`, `GEDIPNET_FILE`, and `HGNC_FILE`). If BioGRID or Reactome publish a newer release, update `BIOGRID_RELEASE` or `REACTOME_FI_VERSION` in `config.py`.
+Run `python 1_0_download.py` to fetch BioGRID, Reactome FI, Reactome GMT, and HGNC into `data/raw/` (or `python 1_0_download.py --check` to verify existing files). `filtered_diseases.tsv` must be exported manually from GeDiPNet. Scripts read these locations from `config.py` (`DISEASES_CSV`, `BIOGRID_HUMAN_FILE`, `REACTOME_FI_FILE`, `REACTOME_GMT_ZIP`, `GEDIPNET_FILE`, and `HGNC_FILE`). If BioGRID or Reactome publish a newer release, update `BIOGRID_RELEASE` or `REACTOME_FI_VERSION` in `config.py`.
 
 ## Workflow
 

@@ -17,7 +17,7 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - Drop self-loops (A–A) and duplicate pairs (A–B = B–A).
    - Keep the largest connected component (LCC).
    - Save the edge list and the LCC size (nodes, links) for Table 1.
-   - **Implemented in [`clean.py`](../clean.py)** (`python clean.py`). LCCs: BioGRID 20,906 nodes and 996,449 edges; Reactome 12,918 nodes and 270,315 edges. Edge lists are in `data/clean/BNM_26_27_<name>_lcc_edges.tsv`, and counts at each stage are in `results/BNM_26_27_interactome_stages.csv`. All paths are set in `config.py`.
+   - **Implemented in [`1_1_clean.py`](../1_1_clean.py)** (`python 1_1_clean.py`, igraph). LCCs: BioGRID 20,906 nodes and 996,449 edges; Reactome 12,918 nodes and 270,315 edges. Edge lists are in `data/clean/BNM_26_27_<name>_lcc_edges.tsv`, and counts at each stage are in `results/1.1/1.1_table_interactome_stages.csv`. All paths are set in `config.py`.
    - **Why both LCCs:** the brief compares the two networks at every later step: Table 1 has columns for each, cross-validation runs on both, and step 3 chooses the best interactome. BioGRID has physical binding data with wide coverage but more noise, while Reactome has functional pathway links with fewer genes. Each needs its own LCC, because diffusion and DIAMOnD need every gene to be reachable from the others.
 
 ### 1.2 Disease genes (GDAs)
@@ -32,9 +32,9 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - Check every symbol against HGNC.
    - Replace previous symbols and aliases with the approved symbol.
    - Log every change and every symbol that is not found.
-4. **Implemented in [`gda.py`](../gda.py)** (`python gda.py`)
+4. **Implemented in [`1_2_gda.py`](../1_2_gda.py)** (`python 1_2_gda.py`)
    - Inputs: `data/raw/gedipnet/filtered_diseases.tsv` (8805 diseases) and `data/raw/hgnc/hgnc_complete_set.txt` (45,585 genes, 1 December 2026).
-   - Outputs: GDAs in `data/clean/BNM_26_27_gda.tsv`, counts per disease in `results/BNM_26_27_gda_counts.csv`, and HGNC changes in `results/BNM_26_27_hgnc_changes.csv`.
+   - Outputs: GDAs in `data/clean/BNM_26_27_gda.tsv`, counts per disease in `results/1.2/1.2_table_gda_counts.csv`, and HGNC changes in `results/1.2/1.2_table_hgnc_changes.csv`.
 5. **GeDiPNet compared with `malattie_geni.csv`**
    - All 20 disease names match exactly, and all 20 gene counts equal `Numero Geni` (5,646 GDAs in total).
 6. **GeDiPNet compared with HGNC**
@@ -54,7 +54,7 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 4. **Table 2**
    - Table 2 uses thyroid carcinoma in Reactome, the disease and interactome of steps 3 and 4 (`config.TABLE2_DISEASE`, `config.TABLE2_INTERACTOME`), not the disease with the highest percentage in the LCC.
    - Make Table 2: its top 20 genes ranked by degree, with all the metrics above. The degree-betweenness scatterplot was dropped.
-5. **Implemented in [`lcc_analysis.ipynb`](../lcc_analysis.ipynb)** (igraph, `bnm` conda environment). Tables are in `results/`, and figures in `results/figures/`.
+5. **Implemented in [`1_3_lcc_analysis.ipynb`](../1_3_lcc_analysis.ipynb)** (igraph, `bnm` conda environment). Tables and figures are in `results/1.3/`.
 6. **Interactome LCCs**
    - Mean degree: BioGRID 95.3, Reactome 41.9. Average clustering: BioGRID 0.15, Reactome 0.45. Largest eigenvalue λ1: BioGRID 431, Reactome 208 (`lcc_overview.csv`, `lcc_eigenvalues.pdf`).
    - Power law (`power_law.csv`, `degree_distribution.pdf`): it fits only the tail.
@@ -127,12 +127,19 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
 3. **Enrichment**
    - Run Enrichr (GO-BP, GO-MF, GO-CC, Reactome, KEGG) on the original genes and on the 100 candidates.
    - Compare the terms with adjusted p-value < 0.05 from the two lists.
-4. **Implemented in [`3_disease_gene_identification.ipynb`](../3_disease_gene_identification.ipynb)** (using `DIAMOnD.py`, `networkx`, `pandas`, and `gseapy`). Outputs are in `results/3.1/` and `results/3.2/`.
+4. **Implemented in [`3_disease_gene_identification.ipynb`](../3_disease_gene_identification.ipynb)** (using `igraph`, `DIAMOnD.py` via `bnm_utils.igraph_to_networkx`, `pandas`, and `gseapy`). Outputs are in `results/3.1/` and `results/3.2/`.
 5. **3.1 Best combination & top 100 candidates** (`results/3.1/3.1_top100_candidates.csv`)
    - Winning triplet by combined F1-score (mean of F1 at `n/5` and `n`): **Thyroid carcinoma**, **DIAMOND**, **Reactome** (combined F1 = `0.0932`).
    - Full mapped seed set $S_0$ in the Reactome LCC: `643` genes (out of `682` total HGNC-verified GDAs for Thyroid carcinoma).
    - Ran DIAMOnD ($\alpha = 1$) on the Reactome LCC (`12,918` nodes), excluded all known $S_0$ seeds, and extracted the top 100 putative disease genes.
    - Top 10 ranked candidates: `HDAC1`, `MAPK3`, `RUNX1`, `HDAC2`, `WDR5`, `SMARCC2`, `RBBP4`, `GRB2`, `IGF1R`, `STAT5A`: chromatin regulators and RAS/MAPK signalling proteins.
+   - **Top-100 connectivity & hub-bias check** (`results/3.1/3.1_top100_connectivity.csv`, `results/3.1/3.1_hub_bias_summary.csv`):
+     - Every top-100 candidate is directly adjacent to the seed set (`min_dist_to_seed = 1`), with `mean_dist_to_seed` around `2.0–2.5` (e.g., `HDAC1`: `2.04`, `MAPK3`: `2.07`, `HDAC2`: `2.09`, `RUNX1`: `2.29`).
+     - Hub bias is clear: mean total degree in the Reactome LCC is `168.84` for the top 100 candidates, `86.11` for the 643 known seeds, and `41.85` for the entire network (`12,918` nodes); mean direct links to seeds are `37.33` for candidates vs. `15.72` seed-to-seed.
+     - Balance between hubs and specific nodes: `HDAC1` (#1, degree `415`, `95` seed links, `seed_link_frac = 0.229`) and `HDAC2` (#4, degree `404`, `81` seed links, `0.200`) are broad hubs, while `RUNX1` (#3, degree `83`, `39` seed links, `0.470`) and `TBXT` (#98, degree `54`, `18` seed links, `0.333`) show higher seed specificity.
+   - **Literature corroboration of top candidates:**
+     - `MAPK3` (#2, ERK1): persistent MAPK/ERK signalling suppresses follicular-cell differentiation and radioiodine responsiveness in thyroid carcinoma (Ashtari et al., 2026).
+     - `HDAC1` (#1) and `HDAC2` (#4): cooperative/compensatory roles in chromatin accessibility, cell-cycle arrest, and apoptosis in aggressive thyroid cancer models, with sensitivity to HDAC inhibitors such as panobinostat (Lin et al., 2019; Klieser et al., 2023).
    - **The selected disease** (`3.1_figure_thyroid_carcinoma.pdf`, drawn by `figure_for_report.ipynb`):
      - Thyroid carcinoma is the most common endocrine cancer. Most cases are papillary tumours driven by mutually exclusive alterations of the RAS/MAPK pathway, mainly BRAF V600E, RAS mutations and RET fusions (TCGA, Cell 2014); PI3K/AKT is the other main pathway. The candidates fit this biology.
      - Panel A: combined F1 of the 6 configurations for this disease. Reactome DIAMOnD 0.093, BioGRID DIAMOnD 0.073, diffusion at most 0.011.
@@ -150,7 +157,11 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
      | Reactome (`Reactome_Pathways_2024`) | 348 | 672 | 274 | 78.7 | 0.367 |
      | KEGG (`KEGG_2026`) | 94 | 169 | 88 | 93.6 | 0.503 |
    - **Key takeaway:** Pathway-level consistency is very strong, especially in **KEGG** (93.62% of putative-enriched pathways are already enriched in the original GDAs) and **Reactome** (78.74%). `pct_putative_in_original` is more informative than Jaccard alone because the original GDA set (`643` genes) is much larger than the putative set (`100` genes), which naturally inflates the union in Jaccard for broad ontologies like GO-BP.
-   - **Caveat on Reactome:** the winning interactome is Reactome, whose links come from shared Reactome pathways. DIAMOnD picks genes linked to the seeds, so they share Reactome pathways with the seeds partly by construction, and the 78.74% Reactome agreement is not fully independent evidence. KEGG (93.62%) is a less circular check, although KEGG and Reactome pathways overlap in part.
+   - **Caveat on Reactome & KEGG:** the winning interactome is Reactome FI, which merges curated pathway resources including Reactome and KEGG (Wu et al., 2010). DIAMOnD picks genes linked to the seeds, so the 78.74% Reactome and 93.62% KEGG overlap confirm consistency with thyroid carcinoma biology rather than serving as a fully independent validation. GO enrichment provides a complementary check less tied to pathway-derived edges.
+   - **Shared vs. exclusive pathways** (`results/3.2/3.2_pathway_shared_vs_exclusive_counts.csv`, `results/3.2/3.2_putative_exclusive_selected_terms.csv`):
+     - Putative-exclusive / original-exclusive counts: GO-BP `75` / `645` (`41.67%` putative exclusive), GO-MF `20` / `96` (`43.48%`), GO-CC `11` / `25` (`57.89%`), Reactome `74` / `398` (`21.26%`), KEGG `6` / `81` (`6.38%`).
+     - Inspected putative-exclusive focus (all 6 KEGG terms; top 5 by adjusted p-value in the other 4 libraries): chromatin/epigenetics, cell fate/stem cell differentiation, `PRC1`, `MLL3/4`, `ESC/E(Z)`, `Set1C/COMPASS`, `NURF`, `SUMOylation`, and `NOTCH SIGNALING PATHWAY` in KEGG.
+     - Top-20 candidate coverage: `10/20` top-ranked genes anchor these focus pathways (`HDAC1`, `HDAC2`, `WDR5`, `RBBP4`, `SMARCA2`, `H4C1`, `DPY30`, `ASH2L`, `H3C1`, `RBBP5`); `HDAC1` and `HDAC2` recur across the cited thyroid cancer studies (Chen & Liu, 2022; Guenter et al., 2021; Iacobas & Iacobas, 2024).
 
 ## 4. Drug repurposing
 
@@ -177,18 +188,22 @@ Step numbers follow the [project brief](BNM_project_ay_26_27.md).
    - Rank 3 changes from `ARSENIC TRIOXIDE` to `BELINOSTAT`. Arsenic trioxide acts on MAPK3 (rank 2) but also on JUN (rank 18, weight 3), so it drops from 3 to 14. Belinostat acts on HDAC1 and HDAC2 (ranks 1 and 4) and rises from 4 to 3.
    - The weighting moves the HDAC inhibitors to the top, but it does not break the tie among them: 10 drugs score 37, so ranks 2 and 3 are again alphabetical. The robust result is the drug class (HDAC inhibitors), not one drug.
    - Daunorubicin is an anthracycline that inhibits topoisomerase II, not an HDAC inhibitor; DGIdb also lists indirect interactions, so its first place needs care.
-5. **ClinicalTrials.gov (4.2)**, REST API v2 (`https://clinicaltrials.gov/api/v2/studies`), `query.cond = "Thyroid carcinoma"`, `query.term = <drug>`:
-
-   | Drug | Unweighted rank | Weighted rank | Trials | Example |
-   | :--- | ---: | ---: | ---: | :--- |
-   | DAUNORUBICIN LIPOSOMAL | 1 | 1 | 7 | NCT03211117 (anaplastic thyroid cancer: pembrolizumab, chemotherapy and radiation therapy) |
-   | 4-PHENYLBUTYRIC ACID | 2 | 2 | 0 | – |
-   | ARSENIC TRIOXIDE | 3 | 14 | 0 | – (`4.2_clinical_trials_unweighted_top3.csv`) |
-   | BELINOSTAT | 4 | 3 | 2 | NCT00413075 (oral PXD101 in advanced solid tumours or lymphoma) |
-
-   - With the weighting, the third drug has 2 trials instead of 0: belinostat has already been tested in patients with thyroid tumours, while arsenic trioxide has not.
-   - 4-phenylbutyric acid has no trial for thyroid carcinoma: it is untested, not shown to fail, so it is the most open repurposing candidate.
-   - The count comes from a text search: a trial may match on words in its description, not because the drug is in a study arm (the daunorubicin example tests pembrolizumab and chemotherapy). The count says nothing about trial results.
+5. **Deterministic tie-break cascade & final top 3** (`results/4.2/4.2_selected_top3_candidates.csv`):
+   - Primary (top-20 target count) → TB1 (rank-weighted score, $w_r = 21 - r$) → TB2 (approved targets in top-100 putative candidates, total and outside top 20) → TB3 (approved targets in the `643` mapped thyroid carcinoma seeds).
+   - Final selected top 3:
+     1. `DAUNORUBICIN LIPOSOMAL` (top-20 count `3`, score `55`, top-100 targets `9` total, `6` outside top 20; seed targets `15`).
+     2. `PANOBINOSTAT` (top-20 count `2`, score `37`, top-100 targets `9` / `7` outside top 20; seed targets `6`).
+     3. `VORINOSTAT` (top-20 count `2`, score `37`, top-100 targets `7` / `5` outside top 20; seed targets `15`).
+6. **ClinicalTrials.gov (4.2)**, REST API v2 (`https://clinicaltrials.gov/api/v2/studies`), `query.cond = "Thyroid carcinoma"`, `query.term = <drug>` (`4.2_clinical_trials_summary.csv`, `4.2_clinical_trials_studies.csv`, `4.2_completed_trials_results_check.csv`):
+   - `DAUNORUBICIN LIPOSOMAL`: **7 trials** (`4` completed, `2` terminated, `1` not_yet_recruiting); combination chemotherapy, radioimmunotherapy, or radiation regimens (2 completed trials with `hasResults=True`, 1 with a `RESULT` publication).
+   - `PANOBINOSTAT`: **1 completed trial** (`NCT01013597`, `hasResults=True`, `0/13` objective responses).
+   - `VORINOSTAT`: **1 completed trial** (`NCT00134043`, `hasResults=True`, `0%` PR/CR; `56%` stable disease in `n = 16` vs. `0%` in `n = 5`).
+   - **Clinical & toxicology caveat:** `HDAC1` and `HDAC2` are high-degree hubs spanning many pathways, so inhibiting them carries an elevated risk of off-target and adverse effects—consistent with adverse events reported in both HDAC inhibitor trials—alongside database-coverage biases and network proximity.
+7. **Reactome hypergraph centrality (4.2)** (`4.2_hypergraph_gene_centrality.csv`, `4.2_hypergraph_drug_ranking.csv`):
+   - `DAUNORUBICIN LIPOSOMAL` ranks #1 on both `hg_centrality_score` (`1.2096`) and `hg_rank_centrality_score` (`77.5709`), covering `108` hyperedges (`105` seed-shared, `0.972`) with `60` shared hyperedges across target pairs.
+   - `ARSENIC TRIOXIDE` (`JUN`, `MAPK3`) jumps to #2 on `hg_centrality_score` (`1.1966`, `146` hyperedges, `100%` seed-shared) but drops on `hg_rank_centrality_score` (`38.8421`, `27` shared hyperedges between targets) and returns **0 matching trials** on ClinicalTrials.gov under the exact query (`Thyroid carcinoma` + `ARSENIC TRIOXIDE`).
+   - The HDAC inhibitor cluster (including `PANOBINOSTAT` and `VORINOSTAT`, targeting `HDAC1`, `HDAC2`) stays compact (`hg_centrality_score = 1.0606`, `hg_rank_centrality_score = 56.8894`, `88` hyperedges, `85` seed-shared / `0.966`, `55` shared hyperedges between targets).
+   - Earlier unweighted/weighted top-3 checks (`4.2_clinical_trials_unweighted_top3.csv`, `4.2_clinical_trials_weighted_top3.csv`) remain in `results/4.2/` for comparison (`4-PHENYLBUTYRIC ACID`: `0` trials; `BELINOSTAT`: `2` trials).
 
 ## 5. Optional
 
