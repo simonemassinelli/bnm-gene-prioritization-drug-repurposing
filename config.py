@@ -106,6 +106,7 @@ CONNECTIVITY_SUMMARY_FILE = task_table("1.3", "connectivity_summary")
 LCC_EIGENVALUES_FILE = task_table("1.3", "lcc_eigenvalues")
 LCC_DEGREE_COUNTS_FILE = task_table("1.3", "lcc_degree_counts")
 CV_METRICS_FILE = task_table("2.2", "cv_metrics")
+CV_METRICS_FILE_EXTENDED = task_table("2.2", "cv_metrics_extended")
 
 
 def ensure_dirs(*dirs: Path) -> None:
